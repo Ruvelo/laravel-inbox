@@ -6,6 +6,7 @@ namespace Ruvelo\Inbox\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Ruvelo\Inbox\Inbox;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -26,6 +27,8 @@ class PreferencesController extends Controller
             'groups' => $groups,
             'channels' => array_keys($channels),
             'choices' => Inbox::preferencesFor($this->notifiable($request)),
+            'digest' => Inbox::digestsEnabled() ? Inbox::digestFrequency($this->notifiable($request)) : null,
+            'frequencies' => Inbox::digestFrequencies(),
         ]);
     }
 
@@ -35,7 +38,10 @@ class PreferencesController extends Controller
      */
     public function update(Request $request): RedirectResponse
     {
-        $request->validate(['prefs' => ['nullable', 'array']]);
+        $request->validate([
+            'prefs' => ['nullable', 'array'],
+            'digest' => ['nullable', Rule::in(['none', ...Inbox::digestFrequencies()])],
+        ]);
         $submitted = $request->input('prefs', []);
         $submitted = is_array($submitted) ? $submitted : [];
 
@@ -52,7 +58,13 @@ class PreferencesController extends Controller
             }
         }
 
-        $changes = Inbox::updatePreferences($this->notifiable($request), $choices);
+        $user = $this->notifiable($request);
+        $changes = Inbox::updatePreferences($user, $choices);
+
+        $digest = $request->input('digest');
+        if (Inbox::digestsEnabled() && is_string($digest) && Inbox::setDigestFrequency($user, $digest)) {
+            $changes['digest'] = [$digest => true];
+        }
 
         return redirect()->route('inbox.preferences')
             ->with('inbox.status', $changes === [] ? 'No changes to save.' : 'Preferences saved.');

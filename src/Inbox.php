@@ -13,6 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use ReflectionMethod;
+use Ruvelo\Inbox\Digests\DigestSummary;
 use Ruvelo\Inbox\Events\AllNotificationsRead;
 use Ruvelo\Inbox\Events\NotificationDeleted;
 use Ruvelo\Inbox\Events\NotificationRead;
@@ -21,6 +22,7 @@ use Ruvelo\Inbox\Events\PreferencesUpdated;
 use Ruvelo\Inbox\Exceptions\InvalidPreferenceType;
 use Ruvelo\Inbox\Exceptions\RequiredPreference;
 use Ruvelo\Inbox\Exceptions\UnknownPreference;
+use Ruvelo\Inbox\Models\DigestSubscription;
 use Ruvelo\Inbox\Models\Notification;
 use Ruvelo\Inbox\Models\Preference;
 
@@ -445,6 +447,160 @@ final class Inbox
         $label = config("inbox.channels.{$channel}");
 
         return is_string($label) ? $label : Str::ucfirst(str_replace(['_', '-'], ' ', $channel));
+    }
+
+    // --- Live updates ----------------------------------------------------
+
+    /**
+     * Whether inbox changes are broadcast. `inbox.live.enabled` is true,
+     * false or "auto": on when a real broadcaster is configured.
+     */
+    public static function live(): bool
+    {
+        $enabled = config('inbox.live.enabled', 'auto');
+
+        if (is_string($enabled) && ! in_array(strtolower($enabled), ['auto', ''], true)) {
+            $enabled = filter_var($enabled, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? 'auto';
+        }
+
+        if (is_bool($enabled)) {
+            return $enabled;
+        }
+
+        $driver = config('broadcasting.default');
+
+        return is_string($driver) && ! in_array($driver, ['', 'null', 'log'], true);
+    }
+
+    // --- Digests ---------------------------------------------------------
+
+    /**
+     * Whether digest emails are on for this app.
+     */
+    public static function digestsEnabled(): bool
+    {
+        return (bool) config('inbox.digests.enabled', false);
+    }
+
+    /**
+     * The frequencies people can choose, besides "none".
+     *
+     * @return list<string>
+     */
+    public static function digestFrequencies(): array
+    {
+        $frequencies = (array) config('inbox.digests.frequencies', ['daily', 'weekly']);
+
+        return array_values(array_intersect(['daily', 'weekly'], $frequencies));
+    }
+
+    /**
+     * "none", "daily" or "weekly".
+     */
+    public static function digestFrequency(Model $notifiable): string
+    {
+        $frequency = DigestSubscription::query()->ownedBy($notifiable)->value('frequency');
+
+        return is_string($frequency) && in_array($frequency, self::digestFrequencies(), true) ? $frequency : 'none';
+    }
+
+    /**
+     * Choose "none", "daily" or "weekly". Returns false if nothing changed.
+     * Switching it on starts the first digest's window from now on, give or
+     * take a period: never a backlog from months ago.
+     *
+     * @throws UnknownPreference
+     */
+    public static function setDigestFrequency(Model $notifiable, string $frequency): bool
+    {
+        if ($frequency !== 'none' && ! in_array($frequency, self::digestFrequencies(), true)) {
+            throw UnknownPreference::frequency($frequency);
+        }
+
+        $current = self::digestFrequency($notifiable);
+
+        if ($current === $frequency) {
+            return false;
+        }
+
+        if ($frequency === 'none') {
+            DigestSubscription::query()->ownedBy($notifiable)->delete();
+        } else {
+            DigestSubscription::query()->updateOrCreate([
+                'notifiable_type' => $notifiable->getMorphClass(),
+                'notifiable_id' => (string) $notifiable->getKey(),
+            ], ['frequency' => $frequency]);
+        }
+
+        return true;
+    }
+
+    /**
+     * What a digest for this person would list: their unread notifications
+     * created after `$since`, grouped by type, without the types they've
+     * turned off. Three queries however many notifications there are.
+     *
+     * A type is left out when the person switched off its `digest` channel,
+     * if it offers one, else its `database` (In app) channel. Required and
+     * unregistered types are always in.
+     */
+    public static function digest(Model $notifiable, string $frequency = 'daily', ?\DateTimeInterface $since = null, ?\DateTimeInterface $until = null): DigestSummary
+    {
+        $since = $since === null ? null : Carbon::instance($since);
+        $until = $until === null ? Carbon::now() : Carbon::instance($until);
+
+        $base = fn (): Builder => Notification::query()
+            ->ownedBy($notifiable)
+            ->whereNull('read_at')
+            ->when($since !== null, fn (Builder $query) => $query->where('created_at', '>', $since))
+            ->where('created_at', '<=', $until);
+
+        $choices = self::preferencesFor($notifiable);
+        $counts = [];
+        foreach ($base()->toBase()->selectRaw('type, count(*) as aggregate')->groupBy('type')->get() as $row) {
+            $type = (string) $row->type;
+            if (self::wantsInDigest($choices, $type)) {
+                $counts[$type] = (int) $row->aggregate;
+            }
+        }
+
+        $groups = [];
+        if ($counts !== []) {
+            $limit = max(1, (int) config('inbox.digests.max_items', 10));
+            $listed = $base()->whereIn('type', array_keys($counts))->latest()->orderByDesc('id')->limit($limit)->get();
+
+            foreach ($listed as $notification) {
+                $groups[$notification->type] ??= [
+                    'type' => $notification->type,
+                    'label' => self::typeLabel($notification->type),
+                    'count' => $counts[$notification->type],
+                    'notifications' => [],
+                ];
+                $groups[$notification->type]['notifications'][] = $notification;
+            }
+        }
+
+        return new DigestSummary($frequency, $since, $until, array_sum($counts), array_values($groups));
+    }
+
+    /**
+     * @param  array<string, array<string, bool>>  $choices
+     */
+    private static function wantsInDigest(array $choices, string $type): bool
+    {
+        $definition = self::preferenceType($type);
+
+        if ($definition === null || $definition->required) {
+            return true;
+        }
+
+        $channel = $definition->allows('digest') ? 'digest' : 'database';
+
+        if (! $definition->allows($channel)) {
+            return true;
+        }
+
+        return $choices[$type][$channel] ?? $definition->defaultFor($channel);
     }
 
     // --- Plumbing --------------------------------------------------------

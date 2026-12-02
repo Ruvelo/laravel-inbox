@@ -78,6 +78,49 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Live updates
+    |--------------------------------------------------------------------------
+    |
+    | When a database notification is stored, or someone reads or deletes
+    | one, the inbox broadcasts an `inbox.changed` event on the person's
+    | private channel (the one Laravel's own broadcast notifications use,
+    | e.g. App.Models.User.{id}), and the bell and inbox page update the
+    | moment it arrives, through Laravel Echo. Works with Reverb, Pusher and
+    | Ably. `auto` turns it on when a real broadcaster is configured (not
+    | `null` or `log`); polling (bell.poll) keeps working either way.
+    | `queue` is the queue the broadcast goes on; null uses the default.
+    |
+    */
+
+    'live' => [
+        'enabled' => env('INBOX_LIVE', 'auto'),
+        'queue' => null,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Digest emails
+    |--------------------------------------------------------------------------
+    |
+    | Off by default. When enabled, the preferences page lets each person
+    | choose a daily or weekly email summarising their unread notifications
+    | since the last one (never an empty one). `inbox:send-digests` sends
+    | them; with `schedule` set to a time (in the inbox's timezone), the
+    | package schedules it for you, so you only need Laravel's scheduler
+    | running. Set `schedule` to null to schedule the command yourself.
+    | `max_items` caps how many notifications one email lists.
+    |
+    */
+
+    'digests' => [
+        'enabled' => (bool) env('INBOX_DIGESTS', false),
+        'frequencies' => ['daily', 'weekly'],
+        'schedule' => '08:00',
+        'max_items' => 10,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Inbox page
     |--------------------------------------------------------------------------
     |
@@ -127,6 +170,7 @@ return [
         'database' => 'In app',
         'mail' => 'Email',
         'broadcast' => 'Live',
+        'digest' => 'Digest',
         'vonage' => 'SMS',
         'slack' => 'Slack',
     ],
@@ -137,8 +181,9 @@ return [
     |--------------------------------------------------------------------------
     |
     | Notifications stay in Laravel's own `notifications` table. The inbox
-    | adds one table for preferences: {prefix}preferences. Set
-    | `run_migrations` to false if you publish the migration and run it
+    | adds {prefix}preferences, and {prefix}digest_subscriptions and
+    | {prefix}digests for digest emails. Set
+    | `run_migrations` to false if you publish the migrations and run them
     | yourself.
     |
     */

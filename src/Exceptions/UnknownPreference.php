@@ -19,4 +19,9 @@ final class UnknownPreference extends InboxException
     {
         return new self("The [{$channel}] channel can't be toggled for [{$type}].");
     }
+
+    public static function frequency(string $frequency): self
+    {
+        return new self("[{$frequency}] isn't a digest frequency: use none, or one of inbox.digests.frequencies.");
+    }
 }

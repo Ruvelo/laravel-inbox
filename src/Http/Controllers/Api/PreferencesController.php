@@ -7,6 +7,7 @@ namespace Ruvelo\Inbox\Http\Controllers\Api;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Ruvelo\Inbox\Exceptions\RequiredPreference;
 use Ruvelo\Inbox\Exceptions\UnknownPreference;
@@ -21,12 +22,17 @@ class PreferencesController extends Controller
     }
 
     /**
-     * Body: {"preferences": {"App\\Notifications\\InvoicePaid": {"mail": false}}}.
-     * Only the pairs sent are changed.
+     * Body: {"preferences": {"App\\Notifications\\InvoicePaid": {"mail": false}}},
+     * and/or {"digest": "daily"} when digests are on. Only what's sent changes.
      */
     public function update(Request $request): JsonResponse
     {
-        $request->validate([
+        $digests = Inbox::digestsEnabled();
+
+        $request->validate($digests ? [
+            'preferences' => ['required_without:digest', 'array'],
+            'digest' => ['nullable', Rule::in(['none', ...Inbox::digestFrequencies()])],
+        ] : [
             'preferences' => ['required', 'array'],
         ]);
 
@@ -48,6 +54,10 @@ class PreferencesController extends Controller
 
         try {
             Inbox::updatePreferences($user, $choices);
+
+            if ($digests && is_string($request->input('digest'))) {
+                Inbox::setDigestFrequency($user, $request->input('digest'));
+            }
         } catch (UnknownPreference|RequiredPreference $e) {
             throw ValidationException::withMessages(['preferences' => $e->getMessage()]);
         }
@@ -71,6 +81,15 @@ class PreferencesController extends Controller
             ];
         }
 
-        return response()->json(['data' => $data]);
+        $response = ['data' => $data];
+
+        if (Inbox::digestsEnabled()) {
+            $response['digest'] = [
+                'frequency' => Inbox::digestFrequency($user),
+                'frequencies' => ['none', ...Inbox::digestFrequencies()],
+            ];
+        }
+
+        return response()->json($response);
     }
 }

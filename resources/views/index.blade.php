@@ -4,10 +4,16 @@
 
 @section($inboxSection)
 @include('inbox::partials.styles')
-<div class="inbox-page">
+<div class="inbox-page" @if ($channel) data-inbox-live-channel="{{ $channel }}" @endif>
     <main class="inbox-main">
         @if (session('inbox.status'))
             <p class="inbox-flash" role="status">{{ session('inbox.status') }}</p>
+        @endif
+        @if ($channel)
+            <p class="inbox-flash" role="status" data-inbox-live-banner hidden>
+                <span data-inbox-live-text>New notifications</span>
+                <a href="{{ request()->fullUrl() }}">Show them</a>
+            </p>
         @endif
 
         <div class="inbox-head">
@@ -149,6 +155,25 @@
     </main>
 </div>
 <script>
+    // New notifications while the page is open: say so, without moving the list under the reader.
+    document.querySelectorAll('[data-inbox-live-channel]').forEach((page) => {
+        let fresh = 0;
+        const listen = () => {
+            if (page.dataset.inboxLive || !window.Echo || typeof window.Echo.private !== 'function') return;
+            page.dataset.inboxLive = '1';
+            window.Echo.private(page.dataset.inboxLiveChannel).listen('.inbox.changed', (e) => {
+                if (!e || e.reason !== 'created') return;
+                fresh += 1;
+                const banner = page.querySelector('[data-inbox-live-banner]');
+                if (!banner) return;
+                banner.querySelector('[data-inbox-live-text]').textContent = fresh === 1 ? '1 new notification.' : fresh + ' new notifications.';
+                banner.hidden = false;
+            });
+        };
+        listen();
+        window.addEventListener('load', listen, { once: true });
+    });
+
     // The type filter applies as soon as you pick one.
     document.querySelectorAll('[data-inbox-filter]').forEach((form) => {
         form.querySelector('[data-inbox-filter-button]')?.setAttribute('hidden', '');

@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Live updates: when a notification is stored through the `database` channel, or one is read, unread or deleted, or everything is marked read, an `InboxChanged` event is broadcast as `inbox.changed` on the person's private channel (the one Laravel's broadcast notifications use), with the new unread count and, for new ones, the message. Works with Reverb, Pusher and Ably. `inbox.live.enabled` (`INBOX_LIVE`) is `auto` by default: on when a real broadcaster is configured. `inbox.live.queue` picks the queue.
+- The bell listens for `inbox.changed` through Laravel Echo and updates its badge and list at once; the inbox page shows a "new notifications" banner. Polling stays as the fallback.
+- Digest emails, off until `inbox.digests.enabled` (`INBOX_DIGESTS`): people choose Off, Daily or Weekly on the preferences page (and through the JSON API's `digest` field). `inbox:send-digests` (scheduled daily at `inbox.digests.schedule`, 08:00, unless set to null; `--frequency`, `--dry-run`) emails one phone-friendly Markdown summary of the unread notifications since the last digest, grouped by type and capped at `inbox.digests.max_items`, with a link to the inbox. Empty digests are never sent. Per-type preferences are respected through an optional `digest` channel, else the `database` one.
+- Two tables, `inbox_digest_subscriptions` and `inbox_digests` (what each digest listed), in a new additive migration.
+- `Inbox::live()`, `digestsEnabled()`, `digestFrequencies()`, `digestFrequency()`, `setDigestFrequency()` and `digest()`; the `DigestSummary` value object, the `InboxDigest` notification, the `Digest` and `DigestSubscription` models, and the `DigestSent` event.
+- README: live updates and digest setup, integrations and upgrading notes.
+
 ### Changed
 
 - CI tests PHP 8.5 too, and runs weekly; Dependabot opens one grouped pull request per ecosystem a month.

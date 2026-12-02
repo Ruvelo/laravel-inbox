@@ -212,12 +212,25 @@
             document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
         }
 
-        // Live updates when Laravel Echo is on the page.
+        // Live updates when Laravel Echo is on the page: Laravel's own
+        // broadcast notifications, and the inbox's `inbox.changed` event
+        // (a notification stored, read, unread, deleted, or all read).
+        let timer = null;
+        const soon = () => {
+            stale = true;
+            clearTimeout(timer);
+            timer = setTimeout(() => { isOpen() ? refresh() : check(); }, 150);
+        };
         const listen = () => {
             const channel = root.dataset.channel;
             if (!channel || demo || root.dataset.inboxLive || !window.Echo || typeof window.Echo.private !== 'function') return;
             root.dataset.inboxLive = '1';
-            window.Echo.private(channel).notification(() => { stale = true; isOpen() ? refresh() : check(); });
+            const subscription = window.Echo.private(channel);
+            if (typeof subscription.notification === 'function') subscription.notification(soon);
+            subscription.listen('.inbox.changed', (e) => {
+                if (e && typeof e.unread === 'number') setCount(e.unread);
+                soon();
+            });
         };
         listen();
         window.addEventListener('load', listen, { once: true });
