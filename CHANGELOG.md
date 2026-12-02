@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-03
+
 ### Added
 
 - Live updates: when a notification is stored through the `database` channel, or one is read, unread or deleted, or everything is marked read, an `InboxChanged` event is broadcast as `inbox.changed` on the person's private channel (the one Laravel's broadcast notifications use), with the new unread count and, for new ones, the message. Works with Reverb, Pusher and Ably. `inbox.live.enabled` (`INBOX_LIVE`) is `auto` by default: on when a real broadcaster is configured. `inbox.live.queue` picks the queue.
@@ -44,6 +46,7 @@ First release.
 - Guests are sent to the login page, or get a 403 in apps without one, never a 500.
 - Ruvelo house style UI: light and dark, scoped styles, no build step, themable through CSS variables, and the option to use the app's own layout.
 
-[Unreleased]: https://github.com/Ruvelo/laravel-inbox/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/Ruvelo/laravel-inbox/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Ruvelo/laravel-inbox/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Ruvelo/laravel-inbox/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Ruvelo/laravel-inbox/releases/tag/v1.0.0
