@@ -67,8 +67,11 @@ Then put `<x-inbox::bell />` in your header. Or click around the [live demo](htt
 
 ## Requirements
 
-- PHP 8.3+
-- Laravel 12 or 13
+| Laravel | PHP | Tested in CI |
+|---|---|---|
+| 12 (12.4.1+) | 8.3, 8.4, 8.5 | yes |
+| 13 | 8.3, 8.4, 8.5 | yes |
+
 - The `notifications` table: `php artisan make:notifications-table` if you don't have it yet
 - A notifiable model that uses Laravel's `Notifiable` trait (usually `User`)
 
