@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://ruvelo.github.io/laravel-inbox/"><strong>Live demo</strong></a> &nbsp;&nbsp;&nbsp;
   <a href="#configuration"><strong>Configuration</strong></a> &nbsp;&nbsp;&nbsp;
+  <a href="#upgrading"><strong>Upgrading</strong></a> &nbsp;&nbsp;&nbsp;
   <a href="#for-developers"><strong>Developer guide</strong></a> &nbsp;&nbsp;&nbsp;
   <a href="CHANGELOG.md"><strong>Changelog</strong></a>
 </p>
@@ -19,7 +20,7 @@
 
 # Laravel Inbox
 
-**The in-app notification inbox Laravel never shipped.** A bell for your header, an inbox page, and per-type preferences, built on Laravel's own `database` notification channel. The notifications you already send show up as they are: no new table for them, no changes to your classes, no frontend build step.
+**The in-app notification inbox Laravel never shipped.** A bell for your header, an inbox page, and per-type preferences, built on Laravel's own `database` notification channel. The notifications you already send show up as they are: no new table for them, no changes to your classes, no frontend build step. With broadcasting set up (Reverb, Pusher or Ably), the bell and inbox update live; and people who'd rather read one email than many can ask for a daily or weekly digest.
 
 ```
 composer require ruvelo/laravel-inbox
@@ -42,6 +43,10 @@ Then put `<x-inbox::bell />` in your header. Or click around the [live demo](htt
 
 **Preferences people can set themselves.** Each notification type, each channel, one switch. Your notifications' `via()` respects them with one line.
 
+**Live, when your app broadcasts.** A new notification lights up the bell the moment it's stored, and the inbox page says "1 new notification" without reloading under the reader. Reads, deletes and "mark all as read" in one tab update the count in the others. No broadcaster? The bell keeps polling, as before.
+
+**Digest emails, if people want them.** Off, daily or weekly, chosen on the preferences page. One clean, phone-friendly email listing what they haven't read since the last one, grouped by type, with a button to the inbox. Nothing unread, no email.
+
 <table>
   <tr>
     <td width="50%"><img src="art/screenshot-dark.png" alt="Dark mode"></td>
@@ -57,6 +62,8 @@ Then put `<x-inbox::bell />` in your header. Or click around the [live demo](htt
 
 - **Zero changes to existing notifications.** Anything you send through the `database` channel appears. By convention, `toArray()` / `toDatabase()` returns `title`, `body`, `url`, and optionally `icon` (an emoji or a short string) and `actor` (a name). Other shapes still show, titled after the class: `InvoicePaidNotification` becomes "Invoice paid".
 - **`<x-inbox::bell />`**: unread badge (capped at 99+), a dropdown with the latest notifications, "Mark all as read", "View all" and "Preferences". Without JavaScript it's a link to the inbox. With it: an accessible dropdown (`aria-expanded`, Esc to close, focus moves in and back), read marks sent in the background, a polled unread count that pauses while the tab is hidden, and live updates over Laravel Echo when `window.Echo` exists.
+- **Live updates**: every stored database notification, read, unread, delete and "mark all as read" is broadcast as `inbox.changed` on the person's private channel, with the new unread count. Turns itself on when a real broadcaster is configured; works with Reverb, Pusher and Ably. Polling stays as the fallback.
+- **Digest emails**: an opt-in daily or weekly summary of unread notifications since the last digest, grouped by type and capped, as a Markdown mail. `inbox:send-digests` is scheduled for you; empty digests are never sent; every digest sent is recorded; per-type preferences are respected.
 - **The inbox page** at `/inbox`: All and Unread tabs, grouped by Today, Yesterday and dates in your app's timezone, filter by type, mark read or unread, delete, mark all as read, pagination and helpful empty states. Clicking an item marks it read and follows its link, through a plain redirect that works without JavaScript.
 - **Preferences** at `/inbox/preferences`: per notification type, people switch channels on and off. Types have labels, descriptions, groups, per-channel defaults, and can be required (shown, but always on).
 - **`RespectsInboxPreferences`**: one trait, one line in `via()`.
@@ -74,6 +81,8 @@ Then put `<x-inbox::bell />` in your header. Or click around the [live demo](htt
 
 - The `notifications` table: `php artisan make:notifications-table` if you don't have it yet
 - A notifiable model that uses Laravel's `Notifiable` trait (usually `User`)
+- Optional, for live updates: Laravel broadcasting (`php artisan install:broadcasting`) and Laravel Echo on the page
+- Optional, for digest emails: a working mailer and Laravel's scheduler (`* * * * * php artisan schedule:run`)
 
 ## Using it
 
@@ -111,6 +120,76 @@ class InvoicePaid extends Notification
 ```
 
 That's all. `subject`, `message` and `action_url` work too, if that's what your notifications already use.
+
+### Live updates
+
+The inbox broadcasts on the same private channel Laravel uses for broadcast notifications, `App.Models.User.{id}` (or whatever your model's `receivesBroadcastNotificationsOn()` returns), so there is nothing new to authorize if you already have it. If you don't have broadcasting yet:
+
+```
+php artisan install:broadcasting
+```
+
+That installs Reverb (or set up Pusher or Ably instead), creates `resources/js/echo.js` (which sets `window.Echo`) and `routes/channels.php`. Make sure `routes/channels.php` lets people listen on their own channel; Laravel's default does:
+
+```php
+use Illuminate\Support\Facades\Broadcast;
+
+Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
+    return (int) $user->id === (int) $id;
+});
+```
+
+That's all. With `BROADCAST_CONNECTION` set to `reverb`, `pusher` or `ably`, `inbox.live.enabled` (`auto`) turns live updates on: when a notification is stored through the `database` channel, or when someone reads, unreads or deletes one or marks everything read, an `inbox.changed` event goes out on their channel. The bell, already on the page, listens for it through `window.Echo`, updates its badge and refreshes its list; the inbox page shows a "1 new notification. Show them" banner. With `null` or `log` (or `INBOX_LIVE=false`), nothing is broadcast and the bell keeps polling every `bell.poll` seconds.
+
+Broadcasts are queued like any `ShouldBroadcast` event, so run a queue worker (or use the `sync` queue). Put them on their own queue with `inbox.live.queue`.
+
+Your own front end can listen too:
+
+```js
+window.Echo.private(`App.Models.User.${userId}`).listen('.inbox.changed', (e) => {
+    // e.reason: "created", "read", "unread", "deleted" or "read-all"
+    // e.unread: the new unread count
+    // e.notification: {id, type, type_label, title, body, url, icon, actor, created_at} for "created", else null
+});
+```
+
+### Digest emails
+
+Turn them on for your app:
+
+```
+INBOX_DIGESTS=true
+```
+
+The preferences page then gets an "Email digest" choice: Off (everyone starts there), Daily or Weekly. The package schedules `inbox:send-digests` every day at `inbox.digests.schedule` (08:00 in the inbox's timezone), so all you need is Laravel's scheduler running. To schedule it yourself instead, set `schedule` to `null` and add it to `routes/console.php`:
+
+```php
+use Illuminate\Support\Facades\Schedule;
+
+Schedule::command('inbox:send-digests')->dailyAt('07:30')->withoutOverlapping();
+```
+
+Each run sends a digest to everyone whose period has passed since their last one (a day, or a week; with an hour's slack so a scheduler running a few seconds early doesn't skip a day). A digest lists their **unread** notifications created since the last digest (or over the last period, for the first one), grouped by type with a count per type, the newest first, at most `digests.max_items` of them, then "…and 4 more" and a button to the unread inbox. Each item links through the inbox, so opening it marks it read. If there's nothing unread, nothing is sent, and the next run looks again from the same point. Every digest sent is recorded in the `inbox_digests` table (`Ruvelo\Inbox\Models\Digest`), with the ids of the notifications it listed.
+
+Preferences are respected per type: a type that offers a `digest` channel gets its own "Digest" switch on the preferences page and the digest follows it; otherwise the digest follows the type's "In app" (`database`) switch. Required and unregistered types are always included.
+
+```php
+Inbox::preferences([
+    InvoicePaid::class => [
+        'label' => 'Invoice paid',
+        'channels' => ['mail', 'database', 'digest'],
+        'defaults' => ['mail' => false],     // no email each time; still in the digest
+    ],
+]);
+```
+
+```
+php artisan inbox:send-digests                       # everything that's due
+php artisan inbox:send-digests --frequency=weekly    # only weekly ones
+php artisan inbox:send-digests --dry-run -v          # who would get one, sending nothing
+```
+
+The email is the `inbox::mail.digest` Markdown view, using Laravel's mail components and theme. Publish the views (`--tag=inbox-views`) to change its wording. It's sent with the `Ruvelo\Inbox\Notifications\InboxDigest` notification, through the `mail` channel only, so it never shows up in the inbox itself.
 
 ### Describing a notification in code
 
@@ -213,14 +292,20 @@ php artisan vendor:publish --tag=inbox-config
 | `section` | `content` | The section of your layout the pages fill |
 | `bell.limit` | `6` | How many notifications the dropdown shows |
 | `bell.poll` | `30` | Seconds between unread-count checks; `0` turns polling off |
-| `bell.echo` | `true` | Listen on the user's private channel when Laravel Echo is on the page |
+| `bell.echo` | `true` | Listen on the user's private channel when Laravel Echo is on the page (the bell and the inbox page) |
+| `live.enabled` | `auto` (`INBOX_LIVE`) | Broadcast `inbox.changed`: `auto` when `broadcasting.default` isn't `null` or `log`, or `true` / `false` |
+| `live.queue` | `null` | The queue broadcasts go on; `null` uses the default |
+| `digests.enabled` | `false` (`INBOX_DIGESTS`) | Offer digest emails on the preferences page, and send them |
+| `digests.frequencies` | `['daily', 'weekly']` | The choices besides Off |
+| `digests.schedule` | `08:00` | When the package schedules `inbox:send-digests` each day, in `timezone`; `null` to schedule it yourself |
+| `digests.max_items` | `10` | Notifications listed in one email; the rest are counted |
 | `per_page` | `25` | Notifications per page on the inbox |
 | `timezone` | your app's | Timezone for "Today", "Yesterday" and dates |
 | `preferences` | `[]` | Notification types people can switch on and off |
-| `channels` | `database` → In app, `mail` → Email… | How channels are labelled on the preferences page |
+| `channels` | `database` → In app, `mail` → Email, `digest` → Digest… | How channels are labelled on the preferences page |
 | `notifications_table` | `notifications` | Laravel's notifications table |
-| `table_prefix` | `inbox_` | The preferences table is `{prefix}preferences` |
-| `run_migrations` | `true` | Set to `false` if you publish the migration and run it yourself (`--tag=inbox-migrations`) |
+| `table_prefix` | `inbox_` | The package's tables: `{prefix}preferences`, `{prefix}digest_subscriptions` and `{prefix}digests` |
+| `run_migrations` | `true` | Set to `false` if you publish the migrations and run them yourself (`--tag=inbox-migrations`) |
 
 ## Making it look like your app
 
@@ -265,6 +350,13 @@ Inbox::wants($user, InvoicePaid::class, 'mail');
 Inbox::filterChannels($user, InvoicePaid::class, ['mail', 'database']);
 Inbox::preferencesFor($user);           // [type => [channel => bool]], defaults filled in
 Inbox::updatePreferences($user, [InvoicePaid::class => ['mail' => true]]);
+
+Inbox::live();                          // are inbox changes being broadcast?
+Inbox::broadcastChannel($user);         // "App.Models.User.1"
+Inbox::digestsEnabled();
+Inbox::digestFrequency($user);          // "none", "daily" or "weekly"
+Inbox::setDigestFrequency($user, 'weekly');   // false if unchanged
+Inbox::digest($user, 'daily', now()->subDay());  // a DigestSummary: total, groups, more(), subject()
 ```
 
 The write methods accept Laravel's own `DatabaseNotification` (what `$user->notifications` returns) as well as the package's `Ruvelo\Inbox\Models\Notification`, which reads the same table and adds `message()`, `isUnread()` and the `ownedBy($user)` scope.
@@ -284,8 +376,8 @@ For React, Vue and Inertia front ends. It runs on the session (`web` middleware)
 | `POST /notifications/{id}/unread` | Mark unread; returns the notification |
 | `POST /notifications/read-all` | `{"marked": 3, "unread": 0}` |
 | `DELETE /notifications/{id}` | Delete. `204` |
-| `GET /preferences` | Every registered type with its label, description, group, `required` and `channels: {mail: true, …}` |
-| `PUT /preferences` | `{"preferences": {"App\\Notifications\\InvoicePaid": {"mail": false}}}`; only the pairs sent change. `422` for unknown types or channels, or for turning off a required type |
+| `GET /preferences` | Every registered type with its label, description, group, `required` and `channels: {mail: true, …}`. With digests on, also `digest: {frequency: "none", frequencies: ["none", "daily", "weekly"]}` |
+| `PUT /preferences` | `{"preferences": {"App\\Notifications\\InvoicePaid": {"mail": false}}}`; only the pairs sent change. With digests on, `{"digest": "weekly"}` too (either or both). `422` for unknown types, channels or frequencies, or for turning off a required type |
 
 A notification looks like this:
 
@@ -320,13 +412,15 @@ Someone else's notification is a `404`; a guest gets a `401`.
 | `NotificationUnread` | A read notification was marked unread |
 | `AllNotificationsRead` | Someone marked everything read; has `notifiable` and `count` |
 | `NotificationDeleted` | A notification was deleted |
-| `PreferencesUpdated` | Someone changed their preferences; has `notifiable` and the `changes` |
+| `PreferencesUpdated` | Someone changed their per-type preferences; has `notifiable` and the `changes` |
+| `InboxChanged` | Broadcast (`inbox.changed`) when live updates are on; has `reason`, `unread`, `notification` and `channel` |
+| `DigestSent` | A digest email went out; has `notifiable` and the recorded `digest` |
 
 All in `Ruvelo\Inbox\Events`, and only fired when something actually changed.
 
 ### Exceptions
 
-`UnknownPreference` (a type or channel that isn't registered), `RequiredPreference` (turning off a required type) and `InvalidPreferenceType` (a malformed registration), all extending `Ruvelo\Inbox\Exceptions\InboxException`.
+`UnknownPreference` (a type or channel that isn't registered, or a digest frequency that isn't offered), `RequiredPreference` (turning off a required type) and `InvalidPreferenceType` (a malformed registration), all extending `Ruvelo\Inbox\Exceptions\InboxException`.
 
 ### In your tests
 
@@ -337,6 +431,46 @@ Notification::factory()->to($user)->count(3)->create();
 Notification::factory()->to($user)->read()->ofType(InvoicePaid::class)
     ->message(InboxMessage::make('Invoice paid', url: '/invoices/1'))->create();
 ```
+
+To test your own code against live updates and digests:
+
+```php
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification as NotificationFake;
+use Ruvelo\Inbox\Events\InboxChanged;
+use Ruvelo\Inbox\Notifications\InboxDigest;
+
+config(['inbox.live.enabled' => true]);
+Event::fake([InboxChanged::class]);
+$user->notify(new InvoicePaid($invoice));
+Event::assertDispatched(InboxChanged::class, fn ($e) => $e->reason === 'created');
+
+NotificationFake::fake();
+config(['inbox.digests.enabled' => true]);
+Inbox::setDigestFrequency($user, 'daily');
+$this->artisan('inbox:send-digests')->assertSuccessful();
+NotificationFake::assertSentTo($user, InboxDigest::class);
+```
+
+## Integrations
+
+**Laravel Reverb, Pusher, Ably and Echo.** Live updates use Laravel broadcasting and nothing else: whichever driver `BROADCAST_CONNECTION` names, on the private channel your app already authorizes for broadcast notifications. On the page, the bell and inbox use `window.Echo` if it's there when the page loads (Echo set up by `install:broadcasting`, or your own), and fall back to polling if it isn't. Notifications that also use Laravel's `broadcast` channel still refresh the bell, as before.
+
+**Inertia, React and Vue.** Front ends that don't render the Blade bell use the JSON API, and listen for `.inbox.changed` on the user's channel themselves (see [Live updates](#live-updates)): `e.unread` is the new badge count, and `e.notification` is ready to prepend to a list.
+
+**ruvelo/laravel-comments.** Its mention notifications are stored through the `database` channel with the `title`, `body`, `url` and `actor` keys the inbox reads, so mentions show up in the bell and inbox, arrive live, and are included in digests without any setup. To let people switch them off, register the mention notification's class (or its `inboxType()`) with `Inbox::preferences()` like any other type.
+
+## Upgrading
+
+From 1.x, this is a backwards-compatible release:
+
+1. `composer update ruvelo/laravel-inbox`, then `php artisan migrate`. Two new tables (`inbox_digest_subscriptions`, `inbox_digests`); nothing existing changes. If you published the migrations (`run_migrations` false), publish again (`--tag=inbox-migrations`) and migrate.
+2. **Live updates turn on by themselves if your app already broadcasts** (`BROADCAST_CONNECTION` is `reverb`, `pusher` or `ably`): inbox changes are then queued as broadcasts on each user's private channel. That channel is the one Laravel's broadcast notifications use, so it's normally authorized already. Set `INBOX_LIVE=false` to keep things as they were.
+3. Digest emails stay off until you set `INBOX_DIGESTS=true`.
+4. If you published the views, re-publish them (or copy the changes) to get the live banner, the bell's `inbox.changed` listener and the digest choice on the preferences page. Published views from 1.x keep working as they are.
+5. If you published the config, the new `live` and `digests` keys fall back to their defaults; add them to change them.
+
+The stored notification format, the JSON shapes and every existing route are unchanged.
 
 ## Using an AI coding agent?
 

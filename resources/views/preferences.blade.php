@@ -20,7 +20,7 @@
             </div>
         </div>
 
-        @if ($groups === [])
+        @if ($groups === [] && $digest === null)
             <div class="inbox-empty">
                 <span class="inbox-empty-mark" aria-hidden="true">
                     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 4h7M13 4h1M2 12h1M7 12h7"/><circle cx="11" cy="4" r="2"/><circle cx="5" cy="12" r="2"/></svg>
@@ -32,6 +32,23 @@
             <form method="post" action="{{ route('inbox.preferences.update') }}">
                 @csrf
                 @method('PUT')
+
+                @if ($digest !== null)
+                    <section class="inbox-prefs-group" aria-labelledby="inbox-digest-title">
+                        <h2 id="inbox-digest-title">Email digest</h2>
+                        <fieldset class="inbox-digest">
+                            <legend class="inbox-prefs-desc">A single email summarising what you haven’t read yet. Never sent when there’s nothing new.</legend>
+                            @foreach (['none' => 'Off', 'daily' => 'Daily', 'weekly' => 'Weekly'] as $value => $text)
+                                @if ($value === 'none' || in_array($value, $frequencies, true))
+                                    <label class="inbox-digest-option">
+                                        <input type="radio" name="digest" value="{{ $value }}" @checked($digest === $value)>
+                                        <span>{{ $text }}</span>
+                                    </label>
+                                @endif
+                            @endforeach
+                        </fieldset>
+                    </section>
+                @endif
 
                 @foreach ($groups as $group => $types)
                     <section class="inbox-prefs-group" @if ($group !== '') aria-labelledby="inbox-group-{{ $loop->index }}" @endif>

@@ -30,6 +30,7 @@ class InboxController extends Controller
             'type' => $listing->type,
             'types' => $listing->types,
             'unread' => Inbox::unreadCount($user),
+            'channel' => Inbox::live() && config('inbox.bell.echo', true) ? Inbox::broadcastChannel($user) : null,
         ]);
     }
 

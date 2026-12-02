@@ -123,9 +123,14 @@ Under `/api/inbox`, on the session (`web` middleware), so send the CSRF token on
 
 Each notification has `id`, `type`, `type_label`, `title`, `body`, `url`, `open_url` (marks read, then redirects), `icon`, `actor`, `initials`, `read`, `created_at`, `time_ago` and `day`. In a SPA, poll the count endpoint or listen with Echo for the notifiable's broadcast notifications.
 
+### Live updates and digests
+
+- Live: with a real broadcaster (Reverb, Pusher, Ably), the `InboxChanged` event (Echo name `.inbox.changed`) is broadcast on the user's private channel (`App.Models.User.{id}`, authorized in `routes/channels.php`) whenever their inbox changes; the bell picks it up through `window.Echo`. `INBOX_LIVE=false` turns it off. Don't add a `broadcast` channel to notifications just for the bell.
+- Digests: `INBOX_DIGESTS=true`, the scheduler running, and people choose daily or weekly on the preferences page (`Inbox::setDigestFrequency($user, 'weekly')`). `inbox:send-digests` is scheduled by the package. A type with a `digest` channel in its preference definition gets its own digest switch.
+
 ### Events
 
-In `Ruvelo\Inbox\Events`, fired only when something changed: `NotificationRead`, `NotificationUnread`, `AllNotificationsRead` (`notifiable`, `count`), `NotificationDeleted`, `PreferencesUpdated` (`notifiable`, `changes`).
+In `Ruvelo\Inbox\Events`, fired only when something changed: `NotificationRead`, `NotificationUnread`, `AllNotificationsRead` (`notifiable`, `count`), `NotificationDeleted`, `PreferencesUpdated` (`notifiable`, `changes`), `DigestSent` (`notifiable`, `digest`); `InboxChanged` is the broadcast one.
 
 ### Tests
 

@@ -81,6 +81,11 @@
     .inbox-prefs-intro { margin: .35rem 0 0; color: var(--inbox-text-3); font-size: .9rem; max-width: 34rem; }
     .inbox-prefs-group { margin-top: 2rem; }
     .inbox-prefs-group h2 { font-size: 1rem; margin: 0 0 .75rem; }
+    .inbox-digest { display: flex; flex-wrap: wrap; gap: .5rem; border: 0; margin: 0; padding: 0; min-width: 0; }
+    .inbox-digest legend { display: block; width: 100%; padding: 0; margin: 0 0 .6rem; }
+    .inbox-digest-option { display: inline-flex; align-items: center; gap: .45rem; padding: .45rem .8rem; border: 1px solid var(--inbox-line); border-radius: var(--inbox-radius); font-size: .9rem; cursor: pointer; }
+    .inbox-digest-option:has(input:checked) { border-color: var(--inbox-accent); background: var(--inbox-accent-soft); color: var(--inbox-accent-ink); }
+    .inbox-digest-option input { accent-color: var(--inbox-accent); margin: 0; }
     .inbox-prefs { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--inbox-line); border-radius: var(--inbox-radius-lg); overflow: hidden; font-size: .9rem; }
     .inbox-prefs th, .inbox-prefs td { padding: .9rem 1rem; text-align: left; vertical-align: middle; border-top: 1px solid var(--inbox-line); }
     .inbox-prefs thead th { border-top: 0; background: var(--inbox-subtle); font-size: .8rem; font-weight: 500; color: var(--inbox-text-3); }

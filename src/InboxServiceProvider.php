@@ -4,10 +4,19 @@ declare(strict_types=1);
 
 namespace Ruvelo\Inbox;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Notifications\Channels\DatabaseChannel as LaravelDatabaseChannel;
+use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Ruvelo\Inbox\Console\SendDigests;
+use Ruvelo\Inbox\Events\AllNotificationsRead;
+use Ruvelo\Inbox\Events\NotificationDeleted;
+use Ruvelo\Inbox\Events\NotificationRead;
+use Ruvelo\Inbox\Events\NotificationUnread;
+use Ruvelo\Inbox\Listeners\BroadcastInboxChanges;
 use Ruvelo\Inbox\Notifications\DatabaseChannel;
 
 class InboxServiceProvider extends ServiceProvider
@@ -34,6 +43,11 @@ class InboxServiceProvider extends ServiceProvider
             $view->with('inboxSection', (string) config('inbox.section', 'content'));
         });
 
+        // Live updates: each listener checks Inbox::live() when it runs, so
+        // config changed at runtime (and in tests) is respected.
+        Event::listen(NotificationSent::class, [BroadcastInboxChanges::class, 'sent']);
+        Event::listen([NotificationRead::class, NotificationUnread::class, NotificationDeleted::class, AllNotificationsRead::class], [BroadcastInboxChanges::class, 'changed']);
+
         if (config('inbox.routes', true)) {
             $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
         }
@@ -47,6 +61,19 @@ class InboxServiceProvider extends ServiceProvider
         }
 
         if ($this->app->runningInConsole()) {
+            $this->commands([SendDigests::class]);
+
+            $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
+                $time = config('inbox.digests.schedule');
+
+                if (Inbox::digestsEnabled() && is_string($time) && $time !== '') {
+                    $schedule->command('inbox:send-digests')
+                        ->dailyAt($time)
+                        ->timezone(Inbox::timezone())
+                        ->withoutOverlapping();
+                }
+            });
+
             $this->publishes([
                 __DIR__.'/../config/inbox.php' => config_path('inbox.php'),
             ], 'inbox-config');
