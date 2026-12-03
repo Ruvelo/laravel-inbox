@@ -125,7 +125,7 @@ Each notification has `id`, `type`, `type_label`, `title`, `body`, `url`, `open_
 
 ### Live updates and digests
 
-- Live: with a real broadcaster (Reverb, Pusher, Ably), the `InboxChanged` event (Echo name `.inbox.changed`) is broadcast on the user's private channel (`App.Models.User.{id}`, authorized in `routes/channels.php`) whenever their inbox changes; the bell picks it up through `window.Echo`. `INBOX_LIVE=false` turns it off. Don't add a `broadcast` channel to notifications just for the bell.
+- Live (off by default; `INBOX_LIVE=auto` or `true` turns it on): with a real broadcaster (Reverb, Pusher, Ably), the `InboxChanged` event (Echo name `.inbox.changed`) is broadcast on the user's private channel (`App.Models.User.{id}`, authorized in `routes/channels.php`) whenever their inbox changes; the bell picks it up through `window.Echo`. Don't add a `broadcast` channel to notifications just for the bell.
 - Digests: `INBOX_DIGESTS=true`, the scheduler running, and people choose daily or weekly on the preferences page (`Inbox::setDigestFrequency($user, 'weekly')`). `inbox:send-digests` is scheduled by the package. A type with a `digest` channel in its preference definition gets its own digest switch.
 
 ### Events

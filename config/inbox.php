@@ -86,14 +86,15 @@ return [
     | private channel (the one Laravel's own broadcast notifications use,
     | e.g. App.Models.User.{id}), and the bell and inbox page update the
     | moment it arrives, through Laravel Echo. Works with Reverb, Pusher and
-    | Ably. `auto` turns it on when a real broadcaster is configured (not
-    | `null` or `log`); polling (bell.poll) keeps working either way.
+    | Ably. Off by default: set INBOX_LIVE=auto to turn it on whenever a
+    | real broadcaster is configured (not `null` or `log`), or true to always
+    | broadcast. Polling (bell.poll) keeps working either way.
     | `queue` is the queue the broadcast goes on; null uses the default.
     |
     */
 
     'live' => [
-        'enabled' => env('INBOX_LIVE', 'auto'),
+        'enabled' => env('INBOX_LIVE', false),
         'queue' => null,
     ],
 

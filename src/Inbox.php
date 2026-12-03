@@ -452,12 +452,12 @@ final class Inbox
     // --- Live updates ----------------------------------------------------
 
     /**
-     * Whether inbox changes are broadcast. `inbox.live.enabled` is true,
-     * false or "auto": on when a real broadcaster is configured.
+     * Whether inbox changes are broadcast. `inbox.live.enabled` is false
+     * (the default), true or "auto": on when a real broadcaster is configured.
      */
     public static function live(): bool
     {
-        $enabled = config('inbox.live.enabled', 'auto');
+        $enabled = config('inbox.live.enabled', false);
 
         if (is_string($enabled) && ! in_array(strtolower($enabled), ['auto', ''], true)) {
             $enabled = filter_var($enabled, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? 'auto';
