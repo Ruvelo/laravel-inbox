@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [1.2.1] - Unreleased
+## [1.2.1] - 2026-12-03
 
 ### Changed
 
@@ -53,7 +53,7 @@ First release.
 - Guests are sent to the login page, or get a 403 in apps without one, never a 500.
 - Ruvelo house style UI: light and dark, scoped styles, no build step, themable through CSS variables, and the option to use the app's own layout.
 
-[Unreleased]: https://github.com/Ruvelo/laravel-inbox/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/Ruvelo/laravel-inbox/compare/v1.2.1...HEAD
 [1.2.1]: https://github.com/Ruvelo/laravel-inbox/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Ruvelo/laravel-inbox/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Ruvelo/laravel-inbox/compare/v1.0.0...v1.1.0
