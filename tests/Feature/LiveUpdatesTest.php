@@ -18,8 +18,20 @@ use Ruvelo\Inbox\Tests\TestCase;
 
 class LiveUpdatesTest extends TestCase
 {
+    public function test_live_updates_are_off_by_default(): void
+    {
+        $this->assertFalse(config('inbox.live.enabled'));
+
+        foreach ([null, 'null', 'log', 'reverb', 'pusher', 'ably'] as $driver) {
+            config(['broadcasting.default' => $driver]);
+            $this->assertFalse(Inbox::live(), "off by default, even with the [{$driver}] broadcaster");
+        }
+    }
+
     public function test_auto_follows_the_broadcaster(): void
     {
+        config(['inbox.live.enabled' => 'auto']);
+
         foreach ([null, 'null', 'log'] as $driver) {
             config(['broadcasting.default' => $driver]);
             $this->assertFalse(Inbox::live(), "off with the [{$driver}] broadcaster");
@@ -38,6 +50,12 @@ class LiveUpdatesTest extends TestCase
 
         config(['inbox.live.enabled' => 'false']);
         $this->assertFalse(Inbox::live(), 'env strings work');
+
+        config(['broadcasting.default' => 'reverb', 'inbox.live.enabled' => 'auto']);
+        $this->assertTrue(Inbox::live(), 'INBOX_LIVE=auto works');
+
+        config(['broadcasting.default' => 'log', 'inbox.live.enabled' => 'true']);
+        $this->assertTrue(Inbox::live(), 'INBOX_LIVE=true works');
     }
 
     public function test_a_stored_notification_is_broadcast_on_the_private_channel(): void
@@ -81,9 +99,21 @@ class LiveUpdatesTest extends TestCase
             && $event->unread === 2);
     }
 
+    public function test_nothing_is_broadcast_by_default(): void
+    {
+        config(['broadcasting.default' => 'reverb']);
+        Event::fake([InboxChanged::class]);
+        $maya = $this->user();
+
+        $maya->notify(new InvoicePaid);
+        Inbox::markAllRead($maya);
+
+        Event::assertNotDispatched(InboxChanged::class);
+    }
+
     public function test_nothing_is_broadcast_when_live_updates_are_off(): void
     {
-        config(['broadcasting.default' => 'null']);
+        config(['broadcasting.default' => 'null', 'inbox.live.enabled' => 'auto']);
         Event::fake([InboxChanged::class]);
         $maya = $this->user();
 
@@ -159,7 +189,10 @@ class LiveUpdatesTest extends TestCase
     {
         $maya = $this->user();
 
-        config(['broadcasting.default' => 'null']);
+        config(['broadcasting.default' => 'reverb']);
+        $this->actingAs($maya)->get('/inbox')->assertOk()->assertDontSee('data-inbox-live-channel="', false);
+
+        config(['inbox.live.enabled' => 'auto', 'broadcasting.default' => 'null']);
         $this->actingAs($maya)->get('/inbox')->assertOk()->assertDontSee('data-inbox-live-channel="', false)->assertDontSee('data-inbox-live-banner ', false);
 
         config(['broadcasting.default' => 'reverb']);

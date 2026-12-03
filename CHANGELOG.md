@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.1] - Unreleased
+
+### Changed
+
+- Live updates are now opt-in: `inbox.live.enabled` (`INBOX_LIVE`) defaults to `false` instead of `auto`, so an app that already broadcasts no longer starts queueing inbox broadcasts on upgrade. Set `INBOX_LIVE=auto` (on whenever a real broadcaster is configured) or `true` to turn them on. Configs published in 1.2.0 keep `auto` until edited.
+- README: shorter and simpler. A Quick start, a short list of what you get, and each optional feature (live updates, digests) with how to switch it on; the detailed docs, the configuration reference and upgrading notes follow.
+
 ## [1.2.0] - 2026-12-03
 
 ### Added
@@ -47,6 +54,7 @@ First release.
 - Ruvelo house style UI: light and dark, scoped styles, no build step, themable through CSS variables, and the option to use the app's own layout.
 
 [Unreleased]: https://github.com/Ruvelo/laravel-inbox/compare/v1.2.0...HEAD
+[1.2.1]: https://github.com/Ruvelo/laravel-inbox/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Ruvelo/laravel-inbox/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Ruvelo/laravel-inbox/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Ruvelo/laravel-inbox/releases/tag/v1.0.0
