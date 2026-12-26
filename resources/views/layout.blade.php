@@ -25,14 +25,14 @@
 <body class="inbox-page">
     <header class="inbox-bar">
         <a class="inbox-brand" href="{{ url('/') }}"><span class="inbox-mark" aria-hidden="true">{{ mb_strtoupper(mb_substr((string) config('app.name'), 0, 1)) }}</span>{{ config('app.name') }}</a>
-        <nav aria-label="Notifications">
-            <a href="{{ route('inbox.index') }}" @if (request()->routeIs('inbox.index')) aria-current="page" @endif>Notifications</a>
-            <a href="{{ route('inbox.preferences') }}" @if (request()->routeIs('inbox.preferences')) aria-current="page" @endif>Preferences</a>
+        <nav aria-label="{{ __('inbox::inbox.notifications') }}">
+            <a href="{{ route('inbox.index') }}" @if (request()->routeIs('inbox.index')) aria-current="page" @endif>{{ __('inbox::inbox.notifications') }}</a>
+            <a href="{{ route('inbox.preferences') }}" @if (request()->routeIs('inbox.preferences')) aria-current="page" @endif>{{ __('inbox::inbox.preferences') }}</a>
         </nav>
     </header>
 
     @yield('content')
 
-    <footer class="inbox-foot">Powered by <a href="https://github.com/Ruvelo/laravel-inbox">Laravel Inbox</a> by Ruvelo</footer>
+    <footer class="inbox-foot">{!! __('inbox::inbox.powered_by', ['link' => '<a href="https://github.com/Ruvelo/laravel-inbox">Laravel Inbox</a>']) !!}</footer>
 </body>
 </html>

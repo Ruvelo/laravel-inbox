@@ -16,13 +16,13 @@
                 <time class="inbox-bell-time" datetime="{{ $notification->created_at->toIso8601String() }}">{{ $notification->created_at->diffForHumans(short: true) }}</time>
             </span>
             @if ($notification->isUnread())
-                <span class="inbox-bell-dot"><span class="inbox-sr">Unread</span></span>
+                <span class="inbox-bell-dot"><span class="inbox-sr">{{ __('inbox::inbox.unread') }}</span></span>
             @endif
         </a>
     </li>
 @empty
     <li class="inbox-bell-empty">
-        <strong>You’re all caught up</strong>
-        <span>New notifications will show up here.</span>
+        <strong>{{ __('inbox::inbox.caught_up') }}</strong>
+        <span>{{ __('inbox::inbox.caught_up_hint') }}</span>
     </li>
 @endforelse

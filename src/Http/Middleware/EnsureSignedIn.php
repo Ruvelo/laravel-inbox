@@ -28,7 +28,7 @@ class EnsureSignedIn
         }
 
         if ($user === null) {
-            abort_if($request->expectsJson(), 401, 'Sign in to see your notifications.');
+            abort_if($request->expectsJson(), 401, (string) __('inbox::inbox.sign_in'));
 
             if (Route::has('login')) {
                 return redirect()->guest(route('login'));

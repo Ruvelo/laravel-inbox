@@ -61,9 +61,7 @@ final readonly class DigestSummary
 
     public function subject(): string
     {
-        return $this->total === 1
-            ? 'You have 1 unread notification'
-            : "You have {$this->total} unread notifications";
+        return (string) trans_choice('inbox::inbox.digest.subject', $this->total);
     }
 
     /**
@@ -71,11 +69,9 @@ final readonly class DigestSummary
      */
     public function period(): string
     {
-        return match ($this->frequency) {
-            'daily' => 'over the last day',
-            'weekly' => 'over the last week',
-            default => 'since your last digest',
-        };
+        $period = in_array($this->frequency, ['daily', 'weekly'], true) ? $this->frequency : 'other';
+
+        return (string) __('inbox::inbox.digest.periods.'.$period);
     }
 
     /**

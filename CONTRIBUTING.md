@@ -47,6 +47,7 @@ src/Models/                      Notification (Laravel's table) and Preference
 src/View/Components/Bell.php     <x-inbox::bell />
 src/Http/Controllers/            The pages, and Api/ for the JSON API
 resources/views/                 Blade views; components/bell.blade.php carries the bell's styles and script
+lang/en/inbox.php                Every string of the bell, the pages and the digest email
 demo/                            The demo app (deployed to GitHub Pages), its build script and screenshots
 ```
 

@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-26
+
+Nothing changes until you set something.
+
+### Added
+
+- **Translations**: every string of the bell, the inbox and preferences pages, their notices, the JSON API's errors and the digest email goes through `inbox::inbox`; `php artisan vendor:publish --tag=inbox-lang` to translate them. Channel labels go through the app's JSON translations. English is unchanged.
+- **Pruning**, opt-in: `prune.read_after_days` deletes notifications read more than that many days ago, `prune.digests_after_days` the `inbox_digests` rows sent before then. Both models are `MassPrunable`; once either is set, the package schedules `model:prune` for them daily. Off (null) by default.
+- **Rate limit**, opt-in: `throttle` (`INBOX_THROTTLE`, e.g. `120,1` or a named limiter) adds `throttle:` to the pages and the JSON API. Off by default.
+- `<x-inbox::bell>`'s `label` defaults to "Notifications" in the app's language.
+
 ## [1.2.2] - 2026-12-26
 
 ### Fixed
@@ -74,7 +85,8 @@ First release.
 - Guests are sent to the login page, or get a 403 in apps without one, never a 500.
 - Ruvelo house style UI: light and dark, scoped styles, no build step, themable through CSS variables, and the option to use the app's own layout.
 
-[Unreleased]: https://github.com/Ruvelo/laravel-inbox/compare/v1.2.2...HEAD
+[Unreleased]: https://github.com/Ruvelo/laravel-inbox/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/Ruvelo/laravel-inbox/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/Ruvelo/laravel-inbox/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/Ruvelo/laravel-inbox/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Ruvelo/laravel-inbox/compare/v1.1.0...v1.2.0

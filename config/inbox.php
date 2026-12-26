@@ -122,6 +122,38 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Pruning
+    |--------------------------------------------------------------------------
+    |
+    | Off by default: everything is kept. Set read_after_days to delete
+    | notifications read more than that many days ago (unread ones are never
+    | deleted), and digests_after_days to delete the record of digest emails
+    | sent before then. Once either is set, the package schedules
+    | `model:prune` for them daily.
+    |
+    */
+
+    'prune' => [
+        'read_after_days' => env('INBOX_PRUNE_READ_AFTER_DAYS'),
+        'digests_after_days' => env('INBOX_PRUNE_DIGESTS_AFTER_DAYS'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Rate limit
+    |--------------------------------------------------------------------------
+    |
+    | Off by default. Set to "120,1" (requests per minute, per person) or the
+    | name of a rate limiter you define, to add `throttle:` to the inbox's
+    | routes and its JSON API. Leave room for the bell: it checks the count
+    | every bell.poll seconds in each open tab.
+    |
+    */
+
+    'throttle' => env('INBOX_THROTTLE'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Inbox page
     |--------------------------------------------------------------------------
     |
