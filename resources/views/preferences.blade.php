@@ -1,6 +1,6 @@
 @extends($inboxLayout)
 
-@section('title', 'Notification preferences')
+@section('title', __('inbox::inbox.preferences_title'))
 
 @section($inboxSection)
 @include('inbox::partials.styles')
@@ -12,11 +12,11 @@
 
         <div class="inbox-head">
             <div>
-                <h1>Notification preferences</h1>
-                <p class="inbox-prefs-intro">Choose how you hear about each kind of update. Changes apply to new notifications.</p>
+                <h1>{{ __('inbox::inbox.preferences_title') }}</h1>
+                <p class="inbox-prefs-intro">{{ __('inbox::inbox.preferences_intro') }}</p>
             </div>
             <div class="inbox-actions">
-                <a class="inbox-btn inbox-btn--quiet" href="{{ route('inbox.index') }}">Back to notifications</a>
+                <a class="inbox-btn inbox-btn--quiet" href="{{ route('inbox.index') }}">{{ __('inbox::inbox.back') }}</a>
             </div>
         </div>
 
@@ -25,8 +25,8 @@
                 <span class="inbox-empty-mark" aria-hidden="true">
                     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M2 4h7M13 4h1M2 12h1M7 12h7"/><circle cx="11" cy="4" r="2"/><circle cx="5" cy="12" r="2"/></svg>
                 </span>
-                <h2>Nothing to set up yet</h2>
-                <p>Every notification is on. Options show up here once the app lets you choose.</p>
+                <h2>{{ __('inbox::inbox.nothing_to_set') }}</h2>
+                <p>{{ __('inbox::inbox.nothing_to_set_hint') }}</p>
             </div>
         @else
             <form method="post" action="{{ route('inbox.preferences.update') }}">
@@ -35,14 +35,14 @@
 
                 @if ($digest !== null)
                     <section class="inbox-prefs-group" aria-labelledby="inbox-digest-title">
-                        <h2 id="inbox-digest-title">Email digest</h2>
+                        <h2 id="inbox-digest-title">{{ __('inbox::inbox.digest_title') }}</h2>
                         <fieldset class="inbox-digest">
-                            <legend class="inbox-prefs-desc">A single email summarising what you haven’t read yet. Never sent when there’s nothing new.</legend>
-                            @foreach (['none' => 'Off', 'daily' => 'Daily', 'weekly' => 'Weekly'] as $value => $text)
+                            <legend class="inbox-prefs-desc">{{ __('inbox::inbox.digest_description') }}</legend>
+                            @foreach (['none', 'daily', 'weekly'] as $value)
                                 @if ($value === 'none' || in_array($value, $frequencies, true))
                                     <label class="inbox-digest-option">
                                         <input type="radio" name="digest" value="{{ $value }}" @checked($digest === $value)>
-                                        <span>{{ $text }}</span>
+                                        <span>{{ __('inbox::inbox.digest_options.'.$value) }}</span>
                                     </label>
                                 @endif
                             @endforeach
@@ -58,7 +58,7 @@
                         <table class="inbox-prefs">
                             <thead>
                                 <tr>
-                                    <th scope="col">Notification</th>
+                                    <th scope="col">{{ __('inbox::inbox.notification') }}</th>
                                     @foreach ($channels as $channel)
                                         <th scope="col" class="inbox-prefs-channel">{{ \Ruvelo\Inbox\Inbox::channelLabel($channel) }}</th>
                                     @endforeach
@@ -71,7 +71,7 @@
                                             <span class="inbox-prefs-label">
                                                 {{ $type->label }}
                                                 @if ($type->required)
-                                                    <span class="inbox-chip inbox-chip--accent">Always on</span>
+                                                    <span class="inbox-chip inbox-chip--accent">{{ __('inbox::inbox.always_on') }}</span>
                                                 @endif
                                             </span>
                                             @if ($type->description !== null)
@@ -92,7 +92,7 @@
                                                                @checked($on) @disabled($type->required)>
                                                     </span>
                                                 @else
-                                                    <span class="inbox-none" title="Not available">–<span class="inbox-sr">Not available</span></span>
+                                                    <span class="inbox-none" title="{{ __('inbox::inbox.not_available') }}">–<span class="inbox-sr">{{ __('inbox::inbox.not_available') }}</span></span>
                                                 @endif
                                             </td>
                                         @endforeach
@@ -104,9 +104,9 @@
                 @endforeach
 
                 <div class="inbox-prefs-save">
-                    <button type="submit" class="inbox-btn">Save preferences</button>
+                    <button type="submit" class="inbox-btn">{{ __('inbox::inbox.save') }}</button>
                     @if (collect($groups)->flatten()->contains(fn ($type) => $type->required))
-                        <p>Types marked “Always on” can’t be turned off.</p>
+                        <p>{{ __('inbox::inbox.always_on_note') }}</p>
                     @endif
                 </div>
             </form>

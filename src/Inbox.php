@@ -344,11 +344,28 @@ final class Inbox
         $today = Carbon::now($timezone)->startOfDay();
 
         return match (true) {
-            $day->equalTo($today) => 'Today',
-            $day->equalTo($today->copy()->subDay()) => 'Yesterday',
+            $day->equalTo($today) => (string) __('inbox::inbox.today'),
+            $day->equalTo($today->copy()->subDay()) => (string) __('inbox::inbox.yesterday'),
             $day->year === $today->year => $day->translatedFormat('l j F'),
             default => $day->translatedFormat('j F Y'),
         };
+    }
+
+    /**
+     * The rate limit on the inbox's routes, from inbox.throttle: none by
+     * default, "120,1" (requests, minutes) or a named rate limiter.
+     *
+     * @return list<string>
+     */
+    public static function throttle(): array
+    {
+        $throttle = config('inbox.throttle');
+
+        if (is_int($throttle)) {
+            $throttle = (string) $throttle;
+        }
+
+        return is_string($throttle) && $throttle !== '' ? ['throttle:'.$throttle] : [];
     }
 
     public static function timezone(): string
@@ -553,7 +570,8 @@ final class Inbox
     {
         $label = config("inbox.channels.{$channel}");
 
-        return is_string($label) ? $label : Str::ucfirst(str_replace(['_', '-'], ' ', $channel));
+        // Through the app's JSON translations, so "Email" can be "Correo".
+        return is_string($label) ? (string) __($label) : Str::ucfirst(str_replace(['_', '-'], ' ', $channel));
     }
 
     // --- Live updates ----------------------------------------------------

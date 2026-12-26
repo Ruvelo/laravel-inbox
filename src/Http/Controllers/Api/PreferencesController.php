@@ -39,12 +39,12 @@ class PreferencesController extends Controller
         $choices = [];
         foreach ((array) $request->json('preferences', $request->input('preferences')) as $type => $channels) {
             if (! is_array($channels)) {
-                throw ValidationException::withMessages(['preferences' => 'Each type maps channel names to true or false.']);
+                throw ValidationException::withMessages(['preferences' => (string) __('inbox::inbox.invalid_preferences')]);
             }
 
             foreach ($channels as $channel => $on) {
                 if (! is_bool($on) && ! in_array($on, [0, 1, '0', '1'], true)) {
-                    throw ValidationException::withMessages(['preferences' => 'Each type maps channel names to true or false.']);
+                    throw ValidationException::withMessages(['preferences' => (string) __('inbox::inbox.invalid_preferences')]);
                 }
                 $choices[(string) $type][(string) $channel] = (bool) $on;
             }

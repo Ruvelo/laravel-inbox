@@ -53,4 +53,11 @@ class ConfigurationTest extends TestCase
 
         $this->actingAs($this->user())->get('/account/notifications')->assertOk();
     }
+
+    public function test_no_rate_limit_by_default(): void
+    {
+        $middleware = Route::getRoutes()->getByName('inbox.count')?->gatherMiddleware() ?? [];
+
+        $this->assertSame([], array_values(array_filter($middleware, fn ($m): bool => is_string($m) && str_starts_with($m, 'throttle'))));
+    }
 }

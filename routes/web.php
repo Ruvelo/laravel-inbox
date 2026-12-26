@@ -6,11 +6,12 @@ use Illuminate\Support\Facades\Route;
 use Ruvelo\Inbox\Http\Controllers\InboxController;
 use Ruvelo\Inbox\Http\Controllers\PreferencesController;
 use Ruvelo\Inbox\Http\Middleware\EnsureSignedIn;
+use Ruvelo\Inbox\Inbox;
 
 Route::group([
     'prefix' => config('inbox.path', 'inbox'),
     'domain' => config('inbox.domain'),
-    'middleware' => [...config('inbox.middleware', ['web']), EnsureSignedIn::class],
+    'middleware' => [...config('inbox.middleware', ['web']), EnsureSignedIn::class, ...Inbox::throttle()],
     'as' => 'inbox.',
 ], function () {
     Route::get('/', [InboxController::class, 'index'])->name('index');

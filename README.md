@@ -22,6 +22,8 @@
 
 A notification inbox for your Laravel app: a bell for your header, an inbox page and preferences, built on Laravel's own `database` notifications.
 
+Built to [the Ruvelo Five](https://ruvelo.github.io/#five): compact, correct, clear, complete, customisable.
+
 ## Quick start
 
 ```
@@ -320,6 +322,16 @@ For full control, publish the views. They land in `resources/views/vendor/inbox`
 php artisan vendor:publish --tag=inbox-views
 ```
 
+### Translations
+
+The bell, the pages, their notices and the digest email follow the app's locale (or the person's, for a notification to someone with `HasLocalePreference`). They ship in English; to translate them or change a word, publish the strings to `lang/vendor/inbox/{locale}/inbox.php`:
+
+```
+php artisan vendor:publish --tag=inbox-lang
+```
+
+Channel labels (`channels` in the config) go through your JSON translations, so `"Email": "Correo"` in `lang/es.json` renames that column. Preference types' labels and descriptions are yours: pass them through `__()` where you register them.
+
 ## For developers
 
 ### PHP API
@@ -498,6 +510,9 @@ php artisan vendor:publish --tag=inbox-config
 | `digests.frequencies` | `['daily', 'weekly']` | The choices besides Off |
 | `digests.schedule` | `08:00` | When the package schedules `inbox:send-digests` each day, in `timezone`; `null` to schedule it yourself |
 | `digests.max_items` | `10` | Notifications listed in one email; the rest are counted |
+| `prune.read_after_days` | `null` (`INBOX_PRUNE_READ_AFTER_DAYS`) | Delete notifications read more than this many days ago; see [Pruning](#pruning) |
+| `prune.digests_after_days` | `null` (`INBOX_PRUNE_DIGESTS_AFTER_DAYS`) | Delete the record of digests sent more than this many days ago |
+| `throttle` | `null` (`INBOX_THROTTLE`) | A rate limit on the pages and the JSON API: `120,1` or a named limiter |
 | `per_page` | `25` | Notifications per page on the inbox |
 | `timezone` | your app's | Timezone for "Today", "Yesterday" and dates |
 | `preferences` | `[]` | Notification types people can switch on and off |
@@ -516,7 +531,20 @@ Schema::table('notifications', function (Blueprint $table) {
 });
 ```
 
-The routes have no rate limit of their own. The bell polls `/inbox/count` (every 30 seconds by default, only while the tab is visible), so if you want one, add a `throttle` middleware to `inbox.middleware` and `inbox.api.middleware`.
+### Rate limit
+
+The routes have no rate limit by default. Set `INBOX_THROTTLE=120,1` (requests per minute, per person) or the name of a [rate limiter](https://laravel.com/docs/routing#rate-limiting) you define, and the pages and the JSON API get `throttle:` with it. Leave room for the bell: it polls `/inbox/count` every 30 seconds by default in each open tab, only while the tab is visible.
+
+### Pruning
+
+Nothing is deleted by default. To keep the tables small:
+
+```
+INBOX_PRUNE_READ_AFTER_DAYS=90      # notifications read more than 90 days ago; unread ones are never deleted
+INBOX_PRUNE_DIGESTS_AFTER_DAYS=180  # the record of digest emails sent (inbox_digests)
+```
+
+Once either is set, the package schedules `model:prune` for `Ruvelo\Inbox\Models\Notification` and `Ruvelo\Inbox\Models\Digest` daily, so Laravel's scheduler is all you need. Read notifications live in Laravel's `notifications` table, so this prunes every read database notification of the app, not only those the inbox shows.
 
 ## Upgrading
 

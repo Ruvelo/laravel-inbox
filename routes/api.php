@@ -6,12 +6,13 @@ use Illuminate\Support\Facades\Route;
 use Ruvelo\Inbox\Http\Controllers\Api\NotificationController;
 use Ruvelo\Inbox\Http\Controllers\Api\PreferencesController;
 use Ruvelo\Inbox\Http\Middleware\EnsureSignedIn;
+use Ruvelo\Inbox\Inbox;
 
 // The JSON API: the signed-in user's own notifications, over the session.
 Route::group([
     'prefix' => config('inbox.api.prefix', 'api/inbox'),
     'domain' => config('inbox.domain'),
-    'middleware' => [...config('inbox.api.middleware', ['web']), EnsureSignedIn::class],
+    'middleware' => [...config('inbox.api.middleware', ['web']), EnsureSignedIn::class, ...Inbox::throttle()],
     'as' => 'inbox.api.',
 ], function () {
     Route::get('notifications', [NotificationController::class, 'index'])->name('index');

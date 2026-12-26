@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Ruvelo\Inbox\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -24,6 +25,8 @@ use Illuminate\Support\Carbon;
  */
 class Digest extends Model
 {
+    use MassPrunable;
+
     protected $guarded = [];
 
     protected $casts = [
@@ -41,6 +44,31 @@ class Digest extends Model
     public static function tableName(): string
     {
         return config('inbox.table_prefix', 'inbox_').'digests';
+    }
+
+    /**
+     * inbox.prune.digests_after_days, or null when the record is kept.
+     */
+    public static function pruneAfterDays(): ?int
+    {
+        $days = config('inbox.prune.digests_after_days');
+
+        return is_numeric($days) && (int) $days > 0 ? (int) $days : null;
+    }
+
+    /**
+     * For model:prune: digests sent more than inbox.prune.digests_after_days
+     * ago. Nothing when it isn't set.
+     *
+     * @return Builder<self>
+     */
+    public function prunable(): Builder
+    {
+        $days = self::pruneAfterDays();
+
+        return $days === null
+            ? self::query()->whereRaw('1 = 0')
+            : self::query()->where('sent_at', '<', Carbon::now()->subDays($days));
     }
 
     /**

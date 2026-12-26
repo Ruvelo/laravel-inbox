@@ -6,6 +6,7 @@ namespace Ruvelo\Inbox\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
@@ -29,6 +30,8 @@ class Notification extends DatabaseNotification
 {
     /** @use HasFactory<NotificationFactory> */
     use HasFactory;
+
+    use MassPrunable;
 
     public function getTable(): string
     {
@@ -74,6 +77,31 @@ class Notification extends DatabaseNotification
     {
         return $this->notifiable_type === $notifiable->getMorphClass()
             && (string) $this->notifiable_id === (string) $notifiable->getKey();
+    }
+
+    /**
+     * inbox.prune.read_after_days, or null when read notifications are kept.
+     */
+    public static function pruneAfterDays(): ?int
+    {
+        $days = config('inbox.prune.read_after_days');
+
+        return is_numeric($days) && (int) $days > 0 ? (int) $days : null;
+    }
+
+    /**
+     * For model:prune: notifications read more than inbox.prune.read_after_days
+     * ago. Nothing when it isn't set, and unread ones never.
+     *
+     * @return Builder<self>
+     */
+    public function prunable(): Builder
+    {
+        $days = self::pruneAfterDays();
+
+        return $days === null
+            ? self::query()->whereRaw('1 = 0')
+            : self::query()->whereNotNull('read_at')->where('read_at', '<', Carbon::now()->subDays($days));
     }
 
     protected static function newFactory(): NotificationFactory

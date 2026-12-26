@@ -17,6 +17,8 @@ use Ruvelo\Inbox\Events\NotificationDeleted;
 use Ruvelo\Inbox\Events\NotificationRead;
 use Ruvelo\Inbox\Events\NotificationUnread;
 use Ruvelo\Inbox\Listeners\BroadcastInboxChanges;
+use Ruvelo\Inbox\Models\Digest;
+use Ruvelo\Inbox\Models\Notification;
 use Ruvelo\Inbox\Notifications\DatabaseChannel;
 
 class InboxServiceProvider extends ServiceProvider
@@ -35,6 +37,7 @@ class InboxServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'inbox');
+        $this->loadTranslationsFrom(__DIR__.'/../lang', 'inbox');
         Blade::componentNamespace('Ruvelo\\Inbox\\View\\Components', 'inbox');
 
         View::composer(['inbox::index', 'inbox::preferences'], function ($view): void {
@@ -72,6 +75,21 @@ class InboxServiceProvider extends ServiceProvider
                         ->timezone(Inbox::timezone())
                         ->withoutOverlapping();
                 }
+
+                // Off unless inbox.prune sets an age: model:prune only
+                // looks at the app's own models otherwise.
+                $models = array_keys(array_filter([
+                    Notification::class => Notification::pruneAfterDays(),
+                    Digest::class => Digest::pruneAfterDays(),
+                ]));
+
+                if ($models !== []) {
+                    $schedule->command('model:prune', ['--model' => $models])
+                        ->daily()
+                        ->name('inbox:prune')
+                        ->withoutOverlapping()
+                        ->onOneServer();
+                }
             });
 
             $this->publishes([
@@ -81,6 +99,10 @@ class InboxServiceProvider extends ServiceProvider
             $this->publishes([
                 __DIR__.'/../resources/views' => resource_path('views/vendor/inbox'),
             ], 'inbox-views');
+
+            $this->publishes([
+                __DIR__.'/../lang' => $this->app->langPath('vendor/inbox'),
+            ], 'inbox-lang');
 
             $this->publishesMigrations([
                 __DIR__.'/../database/migrations' => database_path('migrations'),

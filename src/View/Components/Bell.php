@@ -22,12 +22,16 @@ class Bell extends Component
 
     public readonly int $poll;
 
+    /** The panel's heading and the button's name: "Notifications" in the app's language by default. */
+    public readonly string $label;
+
     public function __construct(
         ?int $limit = null,
         ?int $poll = null,
         public readonly ?Model $user = null,
-        public readonly ?string $label = 'Notifications',
+        ?string $label = null,
     ) {
+        $this->label = $label ?? (string) __('inbox::inbox.notifications');
         $this->limit = max(1, $limit ?? (int) config('inbox.bell.limit', 6));
         $this->poll = max(0, $poll ?? (int) config('inbox.bell.poll', 30));
     }

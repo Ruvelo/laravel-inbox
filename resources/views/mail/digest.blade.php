@@ -2,7 +2,7 @@
 <x-mail::message>
 # {{ $summary->subject() }}
 
-{{ $summary->total === 1 ? 'One notification came in' : $summary->total.' notifications came in' }} {{ $summary->period() }} that you haven’t read yet.
+{{ trans_choice('inbox::inbox.digest.intro', $summary->total, ['period' => $summary->period()]) }}
 
 @foreach ($summary->groups as $group)
 ## {{ $md($group['label']) }} ({{ $group['count'] }})
@@ -18,14 +18,14 @@
 
 @endforeach
 @if ($summary->more() > 0)
-…and {{ $summary->more() }} more.
+{{ __('inbox::inbox.digest.more', ['count' => $summary->more()]) }}
 
 @endif
 <x-mail::button :url="$inboxUrl">
-Open your inbox
+{{ __('inbox::inbox.digest.open') }}
 </x-mail::button>
 
 @if ($preferencesUrl !== null)
-<small>You get this email {{ $summary->frequency }} because you asked for it. [Change or stop it]({{ $preferencesUrl }}).</small>
+<small>{{ __('inbox::inbox.digest.why', ['frequency' => ((array) __('inbox::inbox.digest.frequencies'))[$summary->frequency] ?? $summary->frequency]) }} [{{ __('inbox::inbox.digest.change') }}]({{ $preferencesUrl }}).</small>
 @endif
 </x-mail::message>

@@ -53,7 +53,7 @@
      data-csrf="{{ csrf_token() }}"
      @if ($channel) data-channel="{{ $channel }}" @endif>
     <a class="inbox-bell-button" href="{{ route('inbox.index') }}" data-inbox-toggle aria-controls="{{ $id }}"
-       aria-label="{{ $label }}{{ $unread > 0 ? ', '.$unread.' unread' : '' }}">
+       aria-label="{{ $unread > 0 ? __('inbox::inbox.bell_unread', ['label' => $label, 'count' => $unread]) : $label }}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
         <span class="inbox-bell-badge" data-inbox-badge aria-hidden="true" @if ($unread === 0) hidden @endif>{{ $unread > 99 ? '99+' : $unread }}</span>
     </a>
@@ -63,15 +63,15 @@
             <h2 id="{{ $id }}-title">{{ $label }}</h2>
             <form method="post" action="{{ route('inbox.read-all') }}" data-inbox-read-all>
                 @csrf
-                <button type="submit" class="inbox-bell-link" @disabled($unread === 0)>Mark all as read</button>
+                <button type="submit" class="inbox-bell-link" @disabled($unread === 0)>{{ __('inbox::inbox.mark_all_read') }}</button>
             </form>
         </div>
         <ul class="inbox-bell-list" data-inbox-list>
             @include('inbox::partials.bell-list', ['notifications' => $notifications])
         </ul>
         <div class="inbox-bell-foot">
-            <a class="inbox-bell-link" href="{{ route('inbox.index') }}">View all</a>
-            <a class="inbox-bell-link" href="{{ route('inbox.preferences') }}">Preferences</a>
+            <a class="inbox-bell-link" href="{{ route('inbox.index') }}">{{ __('inbox::inbox.view_all') }}</a>
+            <a class="inbox-bell-link" href="{{ route('inbox.preferences') }}">{{ __('inbox::inbox.preferences') }}</a>
         </div>
     </div>
 </div>
@@ -91,7 +91,8 @@
         const badge = root.querySelector('[data-inbox-badge]');
         const list = root.querySelector('[data-inbox-list]');
         const readAll = root.querySelector('[data-inbox-read-all]');
-        const label = root.querySelector('h2')?.textContent.trim() || 'Notifications';
+        const label = root.querySelector('h2')?.textContent.trim() || @js(__('inbox::inbox.notifications'));
+        const unreadLabel = @js(__('inbox::inbox.bell_unread'));
         const demo = 'inboxDemo' in root.dataset;
         const headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': root.dataset.csrf || '' };
         let count = Number(root.dataset.unread) || 0;
@@ -105,7 +106,7 @@
             count = Math.max(0, n);
             badge.textContent = fmt(count);
             badge.hidden = count === 0;
-            button.setAttribute('aria-label', label + (count > 0 ? ', ' + count + ' unread' : ''));
+            button.setAttribute('aria-label', count > 0 ? unreadLabel.replace(':label', label).replace(':count', count) : label);
             const submit = readAll?.querySelector('button');
             if (submit) submit.disabled = count === 0;
         };

@@ -60,32 +60,28 @@ class InboxController extends Controller
     {
         Inbox::markRead($this->owned($request, $notification));
 
-        return $this->done($request, 'Marked as read.');
+        return $this->done($request, (string) __('inbox::inbox.marked_read'));
     }
 
     public function unread(Request $request, string $notification): JsonResponse|RedirectResponse
     {
         Inbox::markUnread($this->owned($request, $notification));
 
-        return $this->done($request, 'Marked as unread.');
+        return $this->done($request, (string) __('inbox::inbox.marked_unread'));
     }
 
     public function readAll(Request $request): JsonResponse|RedirectResponse
     {
         $count = Inbox::markAllRead($this->notifiable($request));
 
-        return $this->done($request, match ($count) {
-            0 => 'Nothing to mark: you’re all caught up.',
-            1 => 'Marked 1 notification as read.',
-            default => "Marked {$count} notifications as read.",
-        });
+        return $this->done($request, (string) trans_choice('inbox::inbox.marked_all', $count));
     }
 
     public function destroy(Request $request, string $notification): JsonResponse|RedirectResponse
     {
         Inbox::delete($this->owned($request, $notification));
 
-        return $this->done($request, 'Notification deleted.');
+        return $this->done($request, (string) __('inbox::inbox.deleted'));
     }
 
     /**

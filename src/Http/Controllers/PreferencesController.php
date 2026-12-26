@@ -67,6 +67,6 @@ class PreferencesController extends Controller
         }
 
         return redirect()->route('inbox.preferences')
-            ->with('inbox.status', $changes === [] ? 'No changes to save.' : 'Preferences saved.');
+            ->with('inbox.status', (string) __('inbox::inbox.'.($changes === [] ? 'no_changes' : 'saved')));
     }
 }
