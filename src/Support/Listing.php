@@ -36,7 +36,7 @@ final readonly class Listing
         $types = Inbox::types($notifiable);
         $type = $request->query('type');
 
-        return new self($notifiable, $filter, is_string($type) && isset($types[$type]) ? $type : null, $types);
+        return new self($notifiable, $filter, is_string($type) && $type !== '' ? $type : null, $types);
     }
 
     /**

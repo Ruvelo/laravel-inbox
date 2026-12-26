@@ -1,5 +1,5 @@
 @once
-<style>
+<style @if (\Illuminate\Support\Facades\Vite::cspNonce()) nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" @endif>
     @include('inbox::partials.tokens', ['scope' => '.inbox-bell'])
     .inbox-bell { position: relative; display: inline-flex; font: 400 15px/1.5 var(--inbox-sans); color: var(--inbox-ink); -webkit-font-smoothing: antialiased; }
     .inbox-bell *, .inbox-bell *::before, .inbox-bell *::after { box-sizing: border-box; }
@@ -77,7 +77,7 @@
 </div>
 
 @once
-<script>
+<script @if (\Illuminate\Support\Facades\Vite::cspNonce()) nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" @endif>
 (() => {
     const SEL = '[data-inbox-bell]';
     const fmt = (n) => (n > 99 ? '99+' : String(n));

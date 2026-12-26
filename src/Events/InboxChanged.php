@@ -49,7 +49,7 @@ final class InboxChanged implements ShouldBroadcast
             $this->notification = [
                 'id' => (string) $notification->getKey(),
                 'type' => $notification->type,
-                'type_label' => Inbox::typeLabel($notification->type),
+                'type_label' => Inbox::typeLabel($notification->type, $notification->data),
                 'title' => $message->title,
                 'body' => $message->body,
                 'url' => $message->url,

@@ -23,17 +23,19 @@ final class DigestSender
     private const PERIODS = ['daily' => 1, 'weekly' => 7];
 
     /**
-     * Send every digest that's due.
+     * Send every digest that's due. One person's failing mail is reported
+     * and counted as `failed`; it doesn't stop the others, and that digest
+     * is tried again next run.
      *
      * @param  list<string>|null  $frequencies  only these; null for all
      * @param  (callable(DigestSubscription, ?DigestSummary): void)|null  $progress
-     * @return array{sent: int, empty: int, missing: int}
+     * @return array{sent: int, empty: int, missing: int, failed: int}
      */
     public function sendDue(?array $frequencies = null, bool $dryRun = false, ?callable $progress = null, ?Carbon $now = null): array
     {
         $now ??= Carbon::now();
         $frequencies = array_values(array_intersect($frequencies ?? Inbox::digestFrequencies(), Inbox::digestFrequencies()));
-        $totals = ['sent' => 0, 'empty' => 0, 'missing' => 0];
+        $totals = ['sent' => 0, 'empty' => 0, 'missing' => 0, 'failed' => 0];
 
         foreach ($frequencies as $frequency) {
             DigestSubscription::query()
@@ -51,15 +53,22 @@ final class DigestSender
                             continue;
                         }
 
-                        $summary = $this->summarise($notifiable, $subscription, $now);
+                        try {
+                            $summary = $this->summarise($notifiable, $subscription, $now);
 
-                        if ($summary->isEmpty()) {
-                            $totals['empty']++;
-                        } else {
-                            if (! $dryRun) {
-                                $this->deliver($notifiable, $subscription, $summary);
+                            if ($summary->isEmpty()) {
+                                $totals['empty']++;
+                            } else {
+                                if (! $dryRun) {
+                                    $this->deliver($notifiable, $subscription, $summary);
+                                }
+                                $totals['sent']++;
                             }
-                            $totals['sent']++;
+                        } catch (\Throwable $e) {
+                            report($e);
+                            $totals['failed']++;
+
+                            continue;
                         }
 
                         if ($progress !== null) {

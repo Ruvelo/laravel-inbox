@@ -47,6 +47,12 @@ class SendDigests extends Command
         $this->components->info("{$verb} {$totals['sent']} ".($totals['sent'] === 1 ? 'digest' : 'digests')
             .", skipped {$totals['empty']} with nothing unread".($totals['missing'] > 0 ? ", {$totals['missing']} whose notifiable is gone" : '').'.');
 
+        if ($totals['failed'] > 0) {
+            $this->components->error("{$totals['failed']} ".($totals['failed'] === 1 ? 'digest' : 'digests').' failed and will be retried next run (see the log).');
+
+            return self::FAILURE;
+        }
+
         return self::SUCCESS;
     }
 }

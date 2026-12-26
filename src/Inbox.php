@@ -43,6 +43,12 @@ final class Inbox
     /** @var array<string, PreferenceType> */
     private static array $preferenceTypes = [];
 
+    /** @var array{0: array<array-key, mixed>, 1: array<string, PreferenceType>}|null config('inbox.preferences') and its types */
+    private static ?array $configTypes = null;
+
+    /** @var array<string, string> stored type => preference key, once found */
+    private static array $keys = [];
+
     // --- Reading ---------------------------------------------------------
 
     /**
@@ -81,7 +87,14 @@ final class Inbox
      */
     public static function find(Model $notifiable, string $id): ?Notification
     {
-        return Notification::query()->ownedBy($notifiable)->whereKey($id)->first();
+        $query = Notification::query()->ownedBy($notifiable);
+
+        // Postgres's uuid column rejects anything else with an error, not a miss.
+        if (! Str::isUuid($id) && $query->getModel()->getConnection()->getDriverName() === 'pgsql') {
+            return null;
+        }
+
+        return $query->whereKey($id)->first();
     }
 
     /**
@@ -91,12 +104,13 @@ final class Inbox
      */
     public static function types(Model $notifiable): array
     {
-        return Notification::query()
-            ->ownedBy($notifiable)
+        $base = Notification::query()->ownedBy($notifiable);
+
+        return $base->clone()
             ->distinct()
             ->orderBy('type')
             ->pluck('type')
-            ->mapWithKeys(fn (string $type): array => [$type => self::typeLabel($type)])
+            ->mapWithKeys(fn (string $type): array => [$type => self::labelFor($type, self::keyFromRows($base, $type))])
             ->sort()
             ->all();
     }
@@ -202,21 +216,95 @@ final class Inbox
         $data = is_array($notification->data) ? $notification->data : [];
 
         if (isset(self::$presenters[$notification->type])) {
-            return (self::$presenters[$notification->type])($data, $notification);
+            try {
+                return (self::$presenters[$notification->type])($data, $notification);
+            } catch (\Throwable $e) {
+                // An old row the presenter doesn't expect mustn't take the bell down.
+                report($e);
+            }
         }
 
+        $label = self::typeLabel($notification->type, $data);
+
         return InboxMessage::fromArray($data)
-            ?? InboxMessage::fromArray(['title' => self::typeLabel($notification->type)] + $data)
-            ?? InboxMessage::make(self::typeLabel($notification->type));
+            ?? InboxMessage::fromArray(['title' => $label] + $data)
+            ?? InboxMessage::make($label);
     }
 
     /**
      * A readable name for a notification type: its preference label if it
-     * has one, else its humanised class name.
+     * has one, else its humanised class name. Pass the notification's data
+     * so a type stored under databaseType() finds its preference.
      */
-    public static function typeLabel(string $type): string
+    public static function typeLabel(string $type, mixed $data = null): string
     {
-        return self::preferenceType($type)->label ?? self::humanise($type);
+        return self::labelFor($type, self::preferenceKey($type, $data));
+    }
+
+    /**
+     * The key a stored notification type's preferences live under: what
+     * its inboxType() returned when it was sent. The database channel
+     * records it with the data when it differs from the stored type;
+     * older rows fall back to the class's own inboxType().
+     */
+    public static function preferenceKey(string $type, mixed $data = null): string
+    {
+        if (self::preferenceType($type) !== null) {
+            return $type;
+        }
+
+        if (is_array($data) && is_string($data[self::KEY] ?? null) && $data[self::KEY] !== '') {
+            return self::$keys[$type] = $data[self::KEY];
+        }
+
+        return self::$keys[$type] ??= self::classKey($type) ?? $type;
+    }
+
+    /** Where the database channel records a notification's preference key. */
+    public const KEY = 'inbox_type';
+
+    private static function labelFor(string $type, string $key): string
+    {
+        return self::preferenceType($key)->label ?? self::humanise($type);
+    }
+
+    /**
+     * The preference key of a stored type, looking at its newest row when
+     * it's a databaseType() name rather than a class.
+     *
+     * @param  Builder<Notification>  $rows
+     */
+    private static function keyFromRows(Builder $rows, string $type): string
+    {
+        $key = self::preferenceKey($type);
+
+        // A class answers for itself; only a databaseType() name needs a row.
+        if (self::preferenceType($key) !== null || class_exists($type)) {
+            return $key;
+        }
+
+        return self::preferenceKey($type, $rows->clone()->where('type', $type)->latest()->value('data'));
+    }
+
+    /**
+     * A notification class's own inboxType(), for rows stored before the
+     * channel recorded it. Null when the type isn't such a class, or its
+     * inboxType() needs a constructed instance.
+     */
+    private static function classKey(string $type): ?string
+    {
+        if (! class_exists($type) || ! method_exists($type, 'inboxType')) {
+            return null;
+        }
+
+        try {
+            $instance = (new \ReflectionClass($type))->newInstanceWithoutConstructor();
+            $key = method_exists($instance, 'inboxType') ? $instance->inboxType() : null;
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return is_string($key) && $key !== '' ? $key : null;
     }
 
     /**
@@ -305,18 +393,37 @@ final class Inbox
     {
         $types = [];
 
-        foreach ((array) config('inbox.preferences', []) as $key => $definition) {
-            if (is_string($key) && (is_array($definition) || is_string($definition))) {
-                $types[$key] = PreferenceType::fromConfig($key, $definition);
-            }
-        }
-
-        return array_merge($types, self::$preferenceTypes);
+        return array_merge(self::configTypes(), self::$preferenceTypes);
     }
 
     public static function preferenceType(string $key): ?PreferenceType
     {
-        return self::$preferenceTypes[$key] ?? self::preferenceTypes()[$key] ?? null;
+        return self::$preferenceTypes[$key] ?? self::configTypes()[$key] ?? null;
+    }
+
+    /**
+     * The types in config('inbox.preferences'), built once per config.
+     *
+     * @return array<string, PreferenceType>
+     *
+     * @throws InvalidPreferenceType
+     */
+    private static function configTypes(): array
+    {
+        $config = (array) config('inbox.preferences', []);
+        if (self::$configTypes !== null && self::$configTypes[0] === $config) {
+            return self::$configTypes[1];
+        }
+
+        $types = [];
+        foreach ($config as $key => $definition) {
+            if (is_string($key) && (is_array($definition) || is_string($definition))) {
+                $types[$key] = PreferenceType::fromConfig($key, $definition);
+            }
+        }
+        self::$configTypes = [$config, $types];
+
+        return $types;
     }
 
     /**
@@ -559,7 +666,7 @@ final class Inbox
         $counts = [];
         foreach ($base()->toBase()->selectRaw('type, count(*) as aggregate')->groupBy('type')->get() as $row) {
             $type = (string) $row->type;
-            if (self::wantsInDigest($choices, $type)) {
+            if (self::wantsInDigest($choices, self::keyFromRows($base(), $type))) {
                 $counts[$type] = (int) $row->aggregate;
             }
         }
@@ -572,7 +679,7 @@ final class Inbox
             foreach ($listed as $notification) {
                 $groups[$notification->type] ??= [
                     'type' => $notification->type,
-                    'label' => self::typeLabel($notification->type),
+                    'label' => self::typeLabel($notification->type, $notification->data),
                     'count' => $counts[$notification->type],
                     'notifications' => [],
                 ];
@@ -631,6 +738,8 @@ final class Inbox
     {
         self::$presenters = [];
         self::$preferenceTypes = [];
+        self::$configTypes = null;
+        self::$keys = [];
     }
 
     private static function wrap(DatabaseNotification $notification): Notification

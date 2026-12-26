@@ -1,5 +1,5 @@
 @once
-<style>
+<style @if (\Illuminate\Support\Facades\Vite::cspNonce()) nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" @endif>
     @include('inbox::partials.tokens', ['scope' => '.inbox-page'])
     .inbox-page { color: var(--inbox-ink); font: 400 15px/1.6 var(--inbox-sans); -webkit-font-smoothing: antialiased; }
     .inbox-page *, .inbox-page *::before, .inbox-page *::after { box-sizing: border-box; }

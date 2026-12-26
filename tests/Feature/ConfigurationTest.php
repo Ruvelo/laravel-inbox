@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Ruvelo\Inbox\Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
 use Ruvelo\Inbox\Models\Preference;
@@ -11,6 +12,24 @@ use Ruvelo\Inbox\Tests\TestCase;
 
 class ConfigurationTest extends TestCase
 {
+    /**
+     * Other prefixes mean other tables: on a real database, migrate afresh
+     * for these tests, and again for the tests after them.
+     */
+    protected function setUp(): void
+    {
+        RefreshDatabaseState::$migrated = false;
+
+        parent::setUp();
+    }
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+
+        RefreshDatabaseState::$migrated = false;
+    }
+
     protected function defineEnvironment($app): void
     {
         parent::defineEnvironment($app);
