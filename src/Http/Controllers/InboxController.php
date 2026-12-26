@@ -41,7 +41,11 @@ class InboxController extends Controller
     public function open(Request $request, string $notification): RedirectResponse
     {
         $notification = $this->owned($request, $notification);
-        Inbox::markRead($notification);
+
+        // A link prefetch (Turbo, Inertia, the browser's speculation rules) isn't a click.
+        if (! self::prefetching($request)) {
+            Inbox::markRead($notification);
+        }
 
         $url = $notification->message()->url;
 
@@ -115,5 +119,17 @@ class InboxController extends Controller
         }
 
         return redirect()->back(fallback: route('inbox.index'))->with('inbox.status', $status);
+    }
+
+    private static function prefetching(Request $request): bool
+    {
+        // Chrome's Sec-Purpose, Inertia's Purpose, Turbo's X-Sec-Purpose, old Firefox's X-Moz.
+        foreach (['Sec-Purpose', 'Purpose', 'X-Sec-Purpose', 'X-Moz'] as $header) {
+            if (str_contains(strtolower((string) $request->header($header)), 'prefetch')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

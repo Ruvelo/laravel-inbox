@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
     <title>@yield('title') · {{ config('app.name') }}</title>
-    <style>
+    <style @if (\Illuminate\Support\Facades\Vite::cspNonce()) nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" @endif>
         @include('inbox::partials.tokens', ['scope' => 'body.inbox-page'])
         body.inbox-page { margin: 0; background: var(--inbox-bg); color-scheme: light dark; }
         body.inbox-page::before { content: ""; position: fixed; inset: 0 0 auto; height: 3px; z-index: 20; background: linear-gradient(90deg, var(--inbox-accent), var(--inbox-accent-2)); }

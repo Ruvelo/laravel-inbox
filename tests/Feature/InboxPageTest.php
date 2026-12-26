@@ -62,11 +62,13 @@ class InboxPageTest extends TestCase
             ->assertDontSee('Tom Reyes joined your team')
             ->assertSee('<option value="'.e(InvoicePaid::class).'" selected>Invoice paid</option>', false);
 
-        // A type you don't have is ignored rather than trusted.
+        // A type you don't have (any more) is an empty filter, not everything.
         $this->get('/inbox?type=App%5CSomething%5CElse')
             ->assertOk()
-            ->assertSee('Invoice #1042 paid')
-            ->assertSee('Tom Reyes joined your team');
+            ->assertDontSee('Invoice #1042 paid')
+            ->assertDontSee('Tom Reyes joined your team')
+            ->assertSee('Nothing of this type')
+            ->assertSee('Show every type');
     }
 
     public function test_pagination(): void

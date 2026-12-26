@@ -65,8 +65,8 @@ class NotificationController extends Controller
     public function readAll(Request $request): JsonResponse
     {
         return response()->json([
-            'marked' => Inbox::markAllRead($this->notifiable($request)),
-            'unread' => 0,
+            'marked' => Inbox::markAllRead($notifiable = $this->notifiable($request)),
+            'unread' => Inbox::unreadCount($notifiable),
         ]);
     }
 

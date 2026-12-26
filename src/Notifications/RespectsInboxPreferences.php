@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Ruvelo\Inbox\Notifications;
 
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
 use Ruvelo\Inbox\Inbox;
 
@@ -44,5 +45,20 @@ trait RespectsInboxPreferences
         }
 
         return Inbox::filterChannels($notifiable, $this->inboxType(), $channels);
+    }
+
+    /**
+     * A queued notification's via() ran when it was queued; check again
+     * when it's sent, in case the person switched the channel off in
+     * between. Sent straight away, via() just checked, so nothing to do.
+     * Define your own shouldSend() to replace this.
+     */
+    public function shouldSend(object $notifiable, string $channel): bool
+    {
+        if (! $this instanceof ShouldQueue || ! $notifiable instanceof Model) {
+            return true;
+        }
+
+        return Inbox::wants($notifiable, $this->inboxType(), $channel);
     }
 }

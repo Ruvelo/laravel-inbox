@@ -101,7 +101,7 @@ People can ask for one daily or weekly email listing what they haven't read. Off
 - **`RespectsInboxPreferences`**: one trait, one line in `via()`.
 - **A JSON API** for React, Vue and Inertia, over the session: only ever the signed-in user's own notifications.
 - **Safe by default**: everything is escaped, links are only ever `http(s)` or paths (`javascript:` URLs in stored data are dropped), and someone else's notification is a 404 on every route.
-- **Cheap**: the unread count is one indexed `COUNT` query, and the bell runs two queries however many notifications there are.
+- **Cheap**: the unread count is one `COUNT` query on Laravel's `notifiable` index, and the bell runs two queries however many notifications there are. For people with thousands of notifications, add the index in [Large inboxes](#large-inboxes).
 - **Fits in**: the bell's styles are scoped and included once, so they can't touch your CSS. The pages can use your app's layout.
 
 ## Using it
@@ -197,7 +197,7 @@ use Illuminate\Support\Facades\Schedule;
 Schedule::command('inbox:send-digests')->dailyAt('07:30')->withoutOverlapping();
 ```
 
-Each run sends a digest to everyone whose period has passed since their last one (a day, or a week; with an hour's slack so a scheduler running a few seconds early doesn't skip a day). A digest lists their **unread** notifications created since the last digest (or over the last period, for the first one), grouped by type with a count per type, the newest first, at most `digests.max_items` of them, then "…and 4 more" and a button to the unread inbox. Each item links through the inbox, so opening it marks it read. If there's nothing unread, nothing is sent, and the next run looks again from the same point. Every digest sent is recorded in the `inbox_digests` table (`Ruvelo\Inbox\Models\Digest`), with the ids of the notifications it listed.
+Each run sends a digest to everyone whose period has passed since their last one (a day, or a week; with an hour's slack so a scheduler running a few seconds early doesn't skip a day). A digest lists their **unread** notifications created since the last digest (or over the last period, for the first one), grouped by type with a count per type, the newest first, at most `digests.max_items` of them, then "…and 4 more" and a button to the unread inbox. Each item links through the inbox, so opening it marks it read. If there's nothing unread, nothing is sent, and the next run looks again from the same point. Every digest sent is recorded in the `inbox_digests` table (`Ruvelo\Inbox\Models\Digest`), with the ids of the notifications it listed. A digest whose mail fails (a bounced address, the mail server down) is reported to your error tracker and doesn't stop the others; it's tried again on the next run, and the command exits with a failure so the scheduler notices.
 
 Preferences are respected per type: a type that offers a `digest` channel gets its own "Digest" switch on the preferences page and the digest follows it; otherwise the digest follows the type's "In app" (`database`) switch. Required and unregistered types are always included.
 
@@ -293,7 +293,7 @@ class InvoicePaid extends Notification
 }
 ```
 
-Channels that aren't listed for a type, unregistered types, required types and on-demand notifiables (`Notification::route(...)`) always get through. To share one switch between several notifications, override `inboxType()` to return the same key. Choices live in their own table, one row per explicit choice; everything else follows the type's default.
+Channels that aren't listed for a type, unregistered types, required types and on-demand notifiables (`Notification::route(...)`) always get through. To share one switch between several notifications, override `inboxType()` to return the same key; digests and the type's label follow it too, and so do notifications stored under a `databaseType()`. Queued notifications check the person's choice again when they're sent, in case it changed while they waited (define your own `shouldSend()` to replace that). Choices live in their own table, one row per explicit choice; everything else follows the type's default.
 
 ### Who sees what
 
@@ -327,7 +327,7 @@ php artisan vendor:publish --tag=inbox-views
 ```php
 use Ruvelo\Inbox\Inbox;
 
-Inbox::unreadCount($user);              // one indexed COUNT query
+Inbox::unreadCount($user);              // one COUNT query
 Inbox::latest($user, 5);                // newest first, read or not
 Inbox::query($user)->whereNull('read_at')->paginate();
 Inbox::find($user, $id);                // null if it isn't theirs
@@ -391,7 +391,7 @@ Someone else's notification is a `404`; a guest gets a `401`.
 |---|---|
 | `GET /inbox` | The inbox (`?filter=unread`, `?type=`) |
 | `GET /inbox/preferences`, `PUT /inbox/preferences` | Preferences |
-| `GET /inbox/{id}/open` | Mark read and follow the link |
+| `GET /inbox/{id}/open` | Mark read and follow the link (link prefetches don't mark it read) |
 | `POST /inbox/{id}/read`, `/unread`, `DELETE /inbox/{id}` | One notification; answers JSON when asked for it |
 | `POST /inbox/read-all` | Mark everything read |
 | `GET /inbox/count`, `GET /inbox/bell` | What the bell polls, and its list as HTML |
@@ -506,7 +506,23 @@ php artisan vendor:publish --tag=inbox-config
 | `table_prefix` | `inbox_` | The package's tables: `{prefix}preferences`, `{prefix}digest_subscriptions` and `{prefix}digests` |
 | `run_migrations` | `true` | Set to `false` if you publish the migrations and run them yourself (`--tag=inbox-migrations`) |
 
+### Large inboxes
+
+The unread count and the inbox page filter on `read_at` and sort by `created_at`. Laravel's notifications table only indexes `notifiable_type` and `notifiable_id`, which is fine for hundreds of notifications per person. For thousands, add one index:
+
+```php
+Schema::table('notifications', function (Blueprint $table) {
+    $table->index(['notifiable_type', 'notifiable_id', 'read_at', 'created_at']);
+});
+```
+
+The routes have no rate limit of their own. The bell polls `/inbox/count` (every 30 seconds by default, only while the tab is visible), so if you want one, add a `throttle` middleware to `inbox.middleware` and `inbox.api.middleware`.
+
 ## Upgrading
+
+### From 1.2.1 to 1.2.2
+
+`composer update ruvelo/laravel-inbox`. Nothing to migrate or configure. Fixes only; the one visible change is that filtering the inbox by a type you have none of now shows "Nothing of this type" instead of everything. If you published the views, re-publish them to get the CSP nonce on the inline styles and script.
 
 ### From 1.2.0 to 1.2.1
 

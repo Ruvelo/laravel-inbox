@@ -98,7 +98,7 @@ class BellTest extends TestCase
         $html = Blade::render('<x-inbox::bell /><x-inbox::bell />');
 
         $this->assertSame(2, substr_count($html, 'data-inbox-bell'."\n"));
-        $this->assertSame(1, substr_count($html, '<style>'));
-        $this->assertSame(1, substr_count($html, '<script>'));
+        $this->assertSame(1, substr_count($html, '<style'));
+        $this->assertSame(1, substr_count($html, '<script'));
     }
 }

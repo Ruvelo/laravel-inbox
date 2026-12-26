@@ -26,7 +26,7 @@ class NotificationResource extends JsonResource
         return [
             'id' => $notification->id,
             'type' => $notification->type,
-            'type_label' => Inbox::typeLabel($notification->type),
+            'type_label' => Inbox::typeLabel($notification->type, $notification->data),
             'title' => $message->title,
             'body' => $message->body,
             'url' => $message->url,

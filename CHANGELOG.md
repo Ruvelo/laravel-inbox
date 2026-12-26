@@ -6,6 +6,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-26
+
+### Fixed
+
+- Digests and type labels now follow a notification's `inboxType()` (an alias shared by several notifications) and notifications stored under a `databaseType()`, like sending already did. Before, a type switched off under its alias still showed up in digests. The database channel records the key with the data (`inbox_type`) when it differs from the stored type; older rows fall back to the class's own `inboxType()`.
+- One digest whose mail throws no longer stops the run for everyone after it. It's reported, counted as `failed`, retried next run, and `inbox:send-digests` exits with a failure.
+- Queued notifications check the person's choice again when they're sent (`shouldSend()` on `RespectsInboxPreferences`), so switching a channel off while one waits in the queue is respected.
+- A presenter that throws (an old row missing a key it expects) is reported and falls back to the stored title, instead of breaking the bell on every page.
+- On PostgreSQL, an id that isn't a UUID is a 404 instead of a database error.
+- Filtering by a type you have none of shows an empty list, in the page and the JSON API, instead of everything.
+- A link prefetch (`Sec-Purpose`, `Purpose`, `X-Sec-Purpose` or `X-Moz: prefetch`) of `/inbox/{id}/open` no longer marks the notification read.
+- The JSON API's read-all returns the real unread count instead of `0`.
+- URLs with control characters are dropped: browsers strip tabs, so `"/\t/evil.example"` would have become `//evil.example`.
+- The inline styles and scripts carry Laravel's Vite CSP nonce when the app sets one.
+- Config preference types are built once instead of on every label lookup.
+
+### Changed
+
+- README: the unread count's index, an optional index and rate limit for large inboxes, and how aliases, queued notifications and failed digests behave.
+- CI runs the suite on MySQL 8.4, MariaDB 11 and PostgreSQL 17 too.
+
 ## [1.2.1] - 2026-12-03
 
 ### Changed
@@ -53,7 +74,8 @@ First release.
 - Guests are sent to the login page, or get a 403 in apps without one, never a 500.
 - Ruvelo house style UI: light and dark, scoped styles, no build step, themable through CSS variables, and the option to use the app's own layout.
 
-[Unreleased]: https://github.com/Ruvelo/laravel-inbox/compare/v1.2.1...HEAD
+[Unreleased]: https://github.com/Ruvelo/laravel-inbox/compare/v1.2.2...HEAD
+[1.2.2]: https://github.com/Ruvelo/laravel-inbox/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/Ruvelo/laravel-inbox/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/Ruvelo/laravel-inbox/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Ruvelo/laravel-inbox/compare/v1.0.0...v1.1.0

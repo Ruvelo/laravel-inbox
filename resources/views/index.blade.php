@@ -87,7 +87,7 @@
                                         <span>{{ $message->actor }}</span>
                                     @endif
                                     <time datetime="{{ $notification->created_at->toIso8601String() }}" title="{{ $notification->created_at->copy()->setTimezone(\Ruvelo\Inbox\Inbox::timezone())->toDayDateTimeString() }}">{{ $notification->created_at->diffForHumans() }}</time>
-                                    <span class="inbox-chip">{{ \Ruvelo\Inbox\Inbox::typeLabel($notification->type) }}</span>
+                                    <span class="inbox-chip">{{ \Ruvelo\Inbox\Inbox::typeLabel($notification->type, $notification->data) }}</span>
                                 </div>
                             </div>
                             <div class="inbox-tools">
@@ -154,7 +154,7 @@
         @endif
     </main>
 </div>
-<script>
+<script @if (\Illuminate\Support\Facades\Vite::cspNonce()) nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" @endif>
     // New notifications while the page is open: say so, without moving the list under the reader.
     document.querySelectorAll('[data-inbox-live-channel]').forEach((page) => {
         let fresh = 0;
