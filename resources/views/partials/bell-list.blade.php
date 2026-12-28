@@ -1,7 +1,7 @@
 @forelse ($notifications as $notification)
     @php($message = $notification->message())
     <li>
-        <a @class(['inbox-bell-item', 'is-unread' => $notification->isUnread()])
+        <a @class(['inbox-bell-item', 'inbox-unread' => $notification->isUnread()])
            href="{{ route('inbox.open', $notification->id) }}"
            data-inbox-item
            data-read-url="{{ route('inbox.read', $notification->id) }}"

@@ -30,7 +30,7 @@
     });
 
     const setUnread = (li, unread) => {
-        li.classList.toggle('is-unread', unread);
+        li.classList.toggle('inbox-unread', unread);
         const form = [...li.querySelectorAll('.inbox-tools form')].find((f) => /\/(un)?read$/.test(f.getAttribute('action') || ''));
         const title = li.querySelector('.inbox-title');
         title.querySelector('.inbox-sr')?.remove();
@@ -46,7 +46,7 @@
     };
 
     const counts = () => {
-        const n = items().filter((li) => li.classList.contains('is-unread')).length;
+        const n = items().filter((li) => li.classList.contains('inbox-unread')).length;
         const sub = main.querySelector('.inbox-sub');
         if (sub) sub.innerHTML = n > 0 ? 'You have <strong>' + n + ' unread</strong>.' : 'You’re all caught up.';
         const tab = main.querySelector('.inbox-tabs a:last-child');
@@ -61,7 +61,7 @@
     const apply = () => {
         let shown = 0;
         items().forEach((li) => {
-            const show = (!unreadOnly || li.classList.contains('is-unread')) && (!type || li.dataset.inboxType === type);
+            const show = (!unreadOnly || li.classList.contains('inbox-unread')) && (!type || li.dataset.inboxType === type);
             li.hidden = !show;
             shown += show ? 1 : 0;
         });
@@ -98,7 +98,7 @@
         if (!link) return;
         e.preventDefault();
         const li = link.closest('.inbox-item');
-        if (li.classList.contains('is-unread')) setUnread(li, false);
+        if (li.classList.contains('inbox-unread')) setUnread(li, false);
         counts();
         apply();
         flash('Marked as read. In your app, this opens the page the notification is about.');
@@ -121,7 +121,7 @@
             li.remove();
             flash('Notification deleted.');
         } else if (action.endsWith('/read-all')) {
-            items().forEach((item) => item.classList.contains('is-unread') && setUnread(item, false));
+            items().forEach((item) => item.classList.contains('inbox-unread') && setUnread(item, false));
             flash('Marked everything as read.');
         } else if (action.endsWith('/unread') && li) {
             setUnread(li, true);

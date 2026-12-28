@@ -40,6 +40,8 @@ class InboxServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'inbox');
         Blade::componentNamespace('Ruvelo\\Inbox\\View\\Components', 'inbox');
 
+        // The pages extend inbox::layout, which reads inbox.layout itself. These
+        // two are for views published before it did, so they keep working.
         View::composer(['inbox::index', 'inbox::preferences'], function ($view): void {
             $layout = config('inbox.layout');
             $view->with('inboxLayout', is_string($layout) && $layout !== '' ? $layout : 'inbox::layout');

@@ -48,15 +48,22 @@ return [
     | Layout
     |--------------------------------------------------------------------------
     |
-    | The inbox and preferences pages use the package's own layout. To put
-    | them inside your app's chrome instead, name your layout view here: the
-    | pages fill the `section` you choose (and a `title` section).
+    | By default the inbox and preferences pages are pages of their own.
+    | Name one of your layouts (e.g. `layouts.app`) and they sit inside that
+    | layout's `section` (and its `title` section), under your header and
+    | above your footer. Their styles go in `head_section` if you name one,
+    | else at the top of the page. They take your colours from the --ruvelo-*
+    | CSS variables (see the README). The RUVELO_* settings are shared by
+    | every Ruvelo package with pages. The older `'layout' => 'layouts.app'`
+    | with `'section'` beside it still works as before.
     |
     */
 
-    'layout' => null,
-
-    'section' => 'content',
+    'layout' => [
+        'view' => env('INBOX_LAYOUT', env('RUVELO_LAYOUT')),
+        'section' => env('INBOX_SECTION', env('RUVELO_SECTION', 'content')),
+        'head_section' => env('INBOX_HEAD_SECTION', env('RUVELO_HEAD_SECTION')),
+    ],
 
     /*
     |--------------------------------------------------------------------------

@@ -149,5 +149,5 @@ Notification::factory()->to($user)->read()->ofType(InvoicePaid::class)
 - Don't add `auth` to `inbox.middleware` or `inbox.api.middleware`: the routes already require a signed-in user, and send guests to `login` when that route exists (a 403 otherwise). `auth` breaks apps without a `login` route.
 - Don't build a second bell, unread counter or "mark as read" endpoint: use `<x-inbox::bell />`, the JSON API or `Inbox::*`.
 - Don't mark notifications read with `$notification->markAsRead()` when the app listens for inbox events: `Inbox::markRead()` fires `NotificationRead`.
-- To restyle, override the `--inbox-*` CSS variables or publish the views (`php artisan vendor:publish --tag=inbox-views`); to use the app's layout on the inbox pages, set `inbox.layout` (and `inbox.section`).
+- To put the inbox pages in the app's layout, set `INBOX_LAYOUT=layouts.app` and `INBOX_SECTION=content` in `.env` (`inbox.layout.view` and `inbox.layout.section`), and map the app's colours to the `--ruvelo-*` CSS variables (`--ruvelo-bg`, `--ruvelo-ink`, `--ruvelo-accent`…), which the bell takes too. Don't publish the views for that; publish them (`php artisan vendor:publish --tag=inbox-views`) only for changes beyond it.
 @endverbatim

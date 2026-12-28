@@ -104,7 +104,7 @@ People can ask for one daily or weekly email listing what they haven't read. Off
 - **A JSON API** for React, Vue and Inertia, over the session: only ever the signed-in user's own notifications.
 - **Safe by default**: everything is escaped, links are only ever `http(s)` or paths (`javascript:` URLs in stored data are dropped), and someone else's notification is a 404 on every route.
 - **Cheap**: the unread count is one `COUNT` query on Laravel's `notifiable` index, and the bell runs two queries however many notifications there are. For people with thousands of notifications, add the index in [Large inboxes](#large-inboxes).
-- **Fits in**: the bell's styles are scoped and included once, so they can't touch your CSS. The pages can use your app's layout.
+- **Fits in**: the bell's styles are scoped and included once, so they can't touch your CSS. Two `.env` lines put the pages in your app's layout, in your colours.
 
 ## Using it
 
@@ -303,24 +303,44 @@ Every route needs a signed-in user and only ever shows or changes that user's ow
 
 ## Making it look like your app
 
-The colours are CSS variables, scoped to the bell and the pages, using the Ruvelo house style. Override any of them in your own CSS:
+Two lines in `.env` put the inbox and preferences pages inside your own layout, under your header and above your footer:
+
+```
+INBOX_LAYOUT=layouts.app
+INBOX_SECTION=content
+```
+
+`INBOX_LAYOUT` is your Blade layout and `INBOX_SECTION` the section it prints the page in (`content` by default, even if your pages already use that name). The styles are printed at the top of the page; set `INBOX_HEAD_SECTION=head` to put them in your layout's `<head>` section instead. Page titles go in your layout's `title` section.
+
+Then give them your colours, once, in your own CSS:
+
+```css
+:root {
+    --ruvelo-bg: var(--your-background);
+    --ruvelo-ink: var(--your-text);
+    --ruvelo-line: var(--your-borders);
+    --ruvelo-muted: var(--your-secondary-text);
+    --ruvelo-accent: var(--your-brand);
+    --ruvelo-on-accent: #fff;            /* text on the accent */
+    --ruvelo-font: var(--your-font);
+    --ruvelo-mono: var(--your-code-font);
+    --ruvelo-radius: 10px;
+}
+```
+
+Point them at your own variables and the pages follow your dark mode, whatever switches it; the bell takes the same colours, font and radius. Every one is optional; the rest of the shades are worked out from them. The pages don't change the rest of yours: their rules only apply inside `.ruvelo-inbox` and carry no extra weight, so any rule of yours wins (`.ruvelo-inbox h1 { … }`).
+
+These settings are shared by every Ruvelo package with pages: `RUVELO_LAYOUT`, `RUVELO_SECTION` and `RUVELO_HEAD_SECTION` work for all of them, and the `INBOX_*` ones override them for the inbox alone. Nothing is copied into your app, so updates keep working.
+
+Without `INBOX_LAYOUT` the pages stand on their own in the Ruvelo house style, light or dark with the system. The bell and the pages also read their own `--inbox-*` variables, so you can still change one colour for them alone:
 
 ```css
 .inbox-bell, .inbox-page { --inbox-accent: #0e7c66; --inbox-accent-soft: #e6f5f1; }
 ```
 
-To put the inbox and preferences pages inside your app's chrome, point `layout` at your layout. The pages fill the `section` you name (and a `title` section), and bring their own scoped styles:
+The older setting in a published config, `'layout' => 'layouts.app'` with `'section'` beside it, still works as before, in the house colours. If you published the config before, replace those two lines with the new `layout` block to use the `.env` settings.
 
-```php
-'layout' => 'layouts.app',
-'section' => 'content',
-```
-
-For full control, publish the views. They land in `resources/views/vendor/inbox`:
-
-```
-php artisan vendor:publish --tag=inbox-views
-```
+To change the pages beyond that, publish the views (`php artisan vendor:publish --tag=inbox-views`) and edit them in `resources/views/vendor/inbox`; you then keep them up to date yourself.
 
 ### Translations
 
@@ -499,8 +519,9 @@ php artisan vendor:publish --tag=inbox-config
 | `api.enabled` | `true` (`INBOX_API`) | The JSON API |
 | `api.prefix` | `api/inbox` | Where the JSON API lives |
 | `api.middleware` | `['web']` | Session authentication: keep `web`, or use your own guard |
-| `layout` | `null` | Your layout view for the pages; `null` uses the package's own |
-| `section` | `content` | The section of your layout the pages fill |
+| `layout.view` | `null` (`INBOX_LAYOUT`, `RUVELO_LAYOUT`) | Your layout for the pages, [in your app's look](#making-it-look-like-your-app); `null` uses the package's own |
+| `layout.section` | `content` (`INBOX_SECTION`, `RUVELO_SECTION`) | The section of your layout the pages fill |
+| `layout.head_section` | `null` (`INBOX_HEAD_SECTION`, `RUVELO_HEAD_SECTION`) | The section of your `<head>` the styles go in; `null` prints them with the page |
 | `bell.limit` | `6` | How many notifications the dropdown shows |
 | `bell.poll` | `30` | Seconds between unread-count checks; `0` turns polling off |
 | `bell.echo` | `true` | Listen on the user's private channel when Laravel Echo is on the page (the bell and the inbox page) |
