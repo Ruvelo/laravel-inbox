@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The pages can sit inside your own layout, in your colours, with no views to publish: `INBOX_LAYOUT` and `INBOX_SECTION` (or the shared `RUVELO_LAYOUT` and `RUVELO_SECTION`) name your layout and its section, `INBOX_HEAD_SECTION` puts the styles in your `<head>`, and the `--ruvelo-*` CSS variables carry your colours, font and radius. The bell takes the same variables when you set them. Without them nothing changes, and the older `'layout' => 'layouts.app'` setting works as before.
+
+### Changed
+
+- An unread item's class is `inbox-unread` instead of `is-unread`, so every class the bell and the pages use starts with `inbox-` and your own styles for common names don't reach them. Views you published keep working: they carry their own copy of the styles.
+
 ## [1.3.0] - 2026-12-26
 
 Nothing changes until you set something.

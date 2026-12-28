@@ -1,8 +1,8 @@
-@extends($inboxLayout)
+@extends('inbox::layout')
 
 @section('title', __('inbox::inbox.preferences_title'))
 
-@section($inboxSection)
+@section('content')
 @include('inbox::partials.styles')
 <div class="inbox-page">
     <main class="inbox-main">

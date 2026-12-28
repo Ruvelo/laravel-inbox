@@ -1,6 +1,6 @@
 @once
 <style @if (\Illuminate\Support\Facades\Vite::cspNonce()) nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}" @endif>
-    @include('inbox::partials.tokens', ['scope' => '.inbox-bell'])
+    @include('inbox::partials.tokens', ['scope' => '.inbox-bell', 'ruvelo' => true])
     .inbox-bell { position: relative; display: inline-flex; font: 400 15px/1.5 var(--inbox-sans); color: var(--inbox-ink); -webkit-font-smoothing: antialiased; }
     .inbox-bell *, .inbox-bell *::before, .inbox-bell *::after { box-sizing: border-box; }
     .inbox-bell :focus-visible { outline: 2px solid var(--inbox-accent); outline-offset: 2px; }
@@ -23,13 +23,13 @@
     .inbox-bell-list li { margin: 0; padding: 0; }
     .inbox-bell-item { position: relative; display: grid; grid-template-columns: 2rem minmax(0, 1fr) .5rem; gap: .75rem; align-items: start; padding: .65rem .65rem .7rem; border-radius: 10px; color: var(--inbox-ink); text-decoration: none; }
     .inbox-bell-item:hover { background: var(--inbox-subtle); text-decoration: none; }
-    .inbox-bell-item.is-unread { background: color-mix(in srgb, var(--inbox-accent-soft) 55%, transparent); }
-    .inbox-bell-item.is-unread:hover { background: var(--inbox-accent-soft); }
+    .inbox-bell-item.inbox-unread { background: color-mix(in srgb, var(--inbox-accent-soft) 55%, transparent); }
+    .inbox-bell-item.inbox-unread:hover { background: var(--inbox-accent-soft); }
     .inbox-bell .inbox-avatar { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 999px; background: var(--inbox-accent-soft); color: var(--inbox-accent-ink); font: 600 .7rem/1 var(--inbox-sans); flex: none; }
     .inbox-bell .inbox-avatar--icon { background: var(--inbox-muted); color: var(--inbox-text-2); font-size: .95rem; }
     .inbox-bell-text { display: grid; gap: .1rem; min-width: 0; }
     .inbox-bell-title { font-size: .875rem; line-height: 1.35; font-weight: 500; color: var(--inbox-text-2); overflow-wrap: anywhere; }
-    .inbox-bell-item.is-unread .inbox-bell-title { color: var(--inbox-ink); font-weight: 600; }
+    .inbox-bell-item.inbox-unread .inbox-bell-title { color: var(--inbox-ink); font-weight: 600; }
     .inbox-bell-body { font-size: .8125rem; line-height: 1.45; color: var(--inbox-text-3); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
     .inbox-bell-time { font-size: .75rem; color: var(--inbox-text-3); margin-top: .15rem; }
     .inbox-bell-dot { width: .5rem; height: .5rem; margin-top: .4rem; border-radius: 50%; background: var(--inbox-accent); }
@@ -114,7 +114,7 @@
         const markItemRead = (item) => {
             if (!item.hasAttribute('data-unread')) return false;
             item.removeAttribute('data-unread');
-            item.classList.remove('is-unread');
+            item.classList.remove('inbox-unread');
             item.querySelector('.inbox-bell-dot')?.remove();
             return true;
         };
