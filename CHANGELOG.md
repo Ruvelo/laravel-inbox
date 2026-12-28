@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-28
+
 ### Added
 
 - The pages can sit inside your own layout, in your colours, with no views to publish: `INBOX_LAYOUT` and `INBOX_SECTION` (or the shared `RUVELO_LAYOUT` and `RUVELO_SECTION`) name your layout and its section, `INBOX_HEAD_SECTION` puts the styles in your `<head>`, and the `--ruvelo-*` CSS variables carry your colours, font and radius. The bell takes the same variables when you set them. Without them nothing changes, and the older `'layout' => 'layouts.app'` setting works as before.
@@ -93,7 +95,8 @@ First release.
 - Guests are sent to the login page, or get a 403 in apps without one, never a 500.
 - Ruvelo house style UI: light and dark, scoped styles, no build step, themable through CSS variables, and the option to use the app's own layout.
 
-[Unreleased]: https://github.com/Ruvelo/laravel-inbox/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/Ruvelo/laravel-inbox/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/Ruvelo/laravel-inbox/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/Ruvelo/laravel-inbox/compare/v1.2.2...v1.3.0
 [1.2.2]: https://github.com/Ruvelo/laravel-inbox/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/Ruvelo/laravel-inbox/compare/v1.2.0...v1.2.1
